@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>OM Fleet Services</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="https://img.icons8.com/color/192/car--v1.png">
+  <link rel="apple-touch-icon" href="https://img.icons8.com/color/192/car--v1.png">
+  <meta name="theme-color" content="#1e3a8a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <style>
+    :root {
+      --primary: #1e3a8a; --primary-light: #2563eb; --accent: #f59e0b;
+      --success: #16a34a; --danger: #dc2626; --purple: #7c3aed;
+      --teal: #0f766e; --bg: #f1f5f9; --card: #ffffff;
+      --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 80px; }
+
+    .header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white; padding: 14px 16px; position: sticky; top: 0; z-index: 100;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; }
+    .brand p { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+    .lock-btn {
+      background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.45);
+      color: white; padding: 7px 12px; border-radius: 20px; font-size: 12px;
+      font-weight: 600; cursor: pointer;
+    }
+    .lock-btn.unlocked { background: #16a34a; border-color: #22c55e; }
+    .driver-tag {
+      background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.4);
+      color: white; padding: 6px 11px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    }
+
+    .container { max-width: 900px; margin: 0 auto; padding: 12px; }
+    .offline-bar { background: #fee2e2; color: #991b1b; text-align: center; padding: 6px; font-size: 12px; font-weight: 700; display: none; }
+
+    .tabs {
+      display: flex; gap: 5px; margin-bottom: 12px; background: white;
+      padding: 6px; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow-x: auto;
+    }
+    .tab-btn {
+      flex: 1; white-space: nowrap; padding: 9px 9px; border: none; background: transparent;
+      border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: white; }
+
+    .banner {
+      padding: 10px 12px; border-radius: 10px; margin-bottom: 10px;
+      font-size: 12.5px; font-weight: 700; display: flex; justify-content: space-between; align-items: center;
+    }
+    .banner-pending { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; cursor: pointer; }
+    .banner-alert { background: #fee2e2; border: 1px solid #ef4444; color: #991b1b; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .banner-today {
+      background: #eff6ff; border: 1px solid #60a5fa; color: #1e3a8a;
+      flex-direction: column; align-items: stretch; gap: 6px;
+    }
+    .today-row {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+      background: white; padding: 7px 9px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 12px; }
+    .stat-card {
+      background: white; padding: 11px; border-radius: 12px;
+      border-left: 4px solid var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .stat-card.green { border-color: var(--success); }
+    .stat-card.orange { border-color: var(--accent); }
+    .stat-card.red { border-color: var(--danger); }
+    .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 18px; font-weight: 700; margin-top: 3px; }
+
+    .filter-bar { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 12px; }
+    .filter-bar input, .filter-bar select {
+      flex: 1; min-width: 115px; padding: 9px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 13px; background: white;
+    }
+
+    .card {
+      background: white; border-radius: 12px; padding: 13px; margin-bottom: 11px;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.07); border: 1px solid var(--border);
+    }
+    .card.pending-card { border: 2px solid #f59e0b; background: #fffbeb; }
+    .card.attached-card { border-left: 4px solid var(--purple); }
+    .card-top {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      border-bottom: 1px dashed var(--border); padding-bottom: 8px; margin-bottom: 8px; gap: 6px;
+    }
+    .badge { padding: 3px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 700; display: inline-block; margin: 0 4px 3px 0; }
+    .b-date { background: #dbeafe; color: #1e40af; }
+    .b-time { background: #f3e8ff; color: #6b21a8; }
+    .b-car { background: #fef3c7; color: #92400e; }
+    .b-att { background: #ede9fe; color: #5b21b6; }
+    .status-pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 12px; white-space: nowrap; }
+    .st-Pending { background: #fef08a; color: #854d0e; border: 1px solid #f59e0b; }
+    .st-Booked { background: #e0f2fe; color: #0369a1; }
+    .st-Running { background: #ede9fe; color: #6d28d9; }
+    .st-Completed { background: #dcfce7; color: #15803d; }
+    .st-Cancelled { background: #fee2e2; color: #b91c1c; }
+
+    .info-row { font-size: 13px; margin: 4px 0; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .odo-box {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 7px 10px; margin: 7px 0; display: flex; justify-content: space-between; font-size: 12px; flex-wrap: wrap; gap: 6px;
+    }
+    .money-box {
+      background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px;
+      padding: 8px; margin: 7px 0; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-size: 12px;
+    }
+    .money-box span { display: block; font-size: 10px; color: var(--muted); }
+    .money-box b { font-size: 14px; }
+    .att-box {
+      background: #faf5ff; border: 1px solid #d8b4fe; border-radius: 8px;
+      padding: 7px 10px; margin: 6px 0; font-size: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+    }
+
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+    .btn {
+      padding: 7px 10px; border: none; border-radius: 8px; font-size: 12px;
+      font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-wa { background: #25D366; color: white; }
+    .btn-teal { background: var(--teal); color: white; }
+    .btn-qr { background: var(--purple); color: white; }
+    .btn-pdf { background: #ea580c; color: white; }
+    .btn-png { background: #0284c7; color: white; }
+    .btn-map { background: #0d9488; color: white; }
+    .btn-edit { background: #e2e8f0; color: #0f172a; }
+    .btn-danger { background: #fee2e2; color: #dc2626; }
+    .btn-call { background: #eff6ff; color: #1d4ed8; }
+
+    /* Customer Cars & Fare Estimator */
+    .cust-car-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 10px 0 12px; }
+    .cust-car-card {
+      border: 2px solid var(--border); border-radius: 12px; padding: 11px;
+      background: white; cursor: pointer; text-align: center; transition: 0.15s;
+    }
+    .cust-car-card.selected { border-color: var(--primary); background: #eff6ff; }
+    .cust-car-card.busy { opacity: 0.55; background: #fef2f2; border-color: #fecaca; cursor: not-allowed; }
+    .cust-car-name { font-size: 15px; font-weight: 700; color: var(--primary); }
+    .cust-car-rate { font-size: 11.5px; color: #334155; margin: 4px 0; }
+    .cust-car-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; display: inline-block; }
+    .tag-avail { background: #dcfce7; color: #15803d; }
+    .tag-busy { background: #fee2e2; color: #b91c1c; }
+    .fare-est-box { background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 1px solid #93c5fd; border-radius: 10px; padding: 12px; margin: 10px 0; }
+
+    /* Calendar */
+    .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .cal-day-name { font-size: 11px; font-weight: 700; color: var(--muted); padding: 5px 0; }
+    .cal-cell {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+      min-height: 52px; padding: 4px 2px; cursor: pointer; display: flex;
+      flex-direction: column; align-items: center; justify-content: space-between;
+    }
+    .cal-cell.today { border: 2px solid var(--primary); }
+    .cal-cell.selected { background: #dbeafe; border-color: var(--primary); }
+    .cal-cell.empty { background: transparent; border: none; cursor: default; }
+    .cal-num { font-size: 13px; font-weight: 700; }
+    .cal-badge { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 10px; }
+    .cb-part { background: #fef08a; color: #854d0e; }
+    .cb-full { background: #fecaca; color: #991b1b; }
+    .cb-free { background: #dcfce7; color: #166534; }
+    .avail-chip {
+      display: inline-flex; align-items: center; gap: 6px; background: #f0fdf4;
+      border: 1px solid #86efac; color: #166534; padding: 6px 9px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; margin: 4px 4px 0 0;
+    }
+
+    /* Forms & Tables */
+    .form-card { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 1px 5px rgba(0,0,0,0.08); margin-bottom: 13px; }
+    .form-section-title {
+      font-size: 13px; font-weight: 700; color: var(--primary);
+      border-bottom: 1px solid var(--border); padding-bottom: 5px; margin: 14px 0 10px;
+    }
+    .form-section-title:first-child { margin-top: 0; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 14px; background: #fff;
+    }
+    .alert-box {
+      background: #fee2e2; border: 1px solid #ef4444; color: #991b1b;
+      padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 600; margin-bottom: 10px; display: none;
+    }
+    .calc-preview { background: #eff6ff; border: 1px solid #93c5fd; border-radius: 10px; padding: 11px; margin-top: 10px; font-size: 13px; }
+    .calc-preview div { display: flex; justify-content: space-between; margin: 4px 0; }
+    .calc-preview .total-line { border-top: 1px dashed #60a5fa; padding-top: 6px; margin-top: 6px; font-size: 15px; font-weight: 700; color: var(--primary); }
+
+    .report-table-wrap { overflow-x: auto; }
+    .inv-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12.5px; }
+    .inv-table th, .inv-table td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; }
+    .inv-table th { background: #f1f5f9; white-space: nowrap; }
+    .inv-right { text-align: right !important; }
+
+    /* Modals */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none;
+      align-items: center; justify-content: center; z-index: 999; padding: 14px; overflow-y: auto;
+    }
+    .modal {
+      background: white; width: 100%; max-width: 390px; border-radius: 14px;
+      padding: 18px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    }
+    .modal.invoice-modal { max-width: 680px; text-align: left; }
+    .modal h3 { margin-bottom: 10px; color: var(--primary); }
+    .inv-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; background: white; }
+    .inv-head { display: flex; justify-content: space-between; border-bottom: 2px solid var(--primary); padding-bottom: 10px; margin-bottom: 12px; }
+
+    .list-item { display: flex; justify-content: space-between; align-items: center; padding: 9px; border-bottom: 1px solid var(--border); font-size: 13px; gap: 8px; }
+    .hidden { display: none !important; }
+    .loader {
+      position: fixed; inset: 0; background: rgba(255,255,255,0.9); z-index: 1000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 700; color: var(--primary); padding: 20px; text-align: center;
+    }
+    @media (max-width: 480px) { .form-grid { grid-template-columns: 1fr; } }
+    @media print {
+      body * { visibility: hidden; }
+      #invoicePrintArea, #invoicePrintArea * { visibility: visible; }
+      #invoicePrintArea { position: fixed; left: 0; top: 0; width: 100%; padding: 12px; border: none !important; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="offlineBar" class="offline-bar">📡 इंटरनेट बंद है — सेव किया हुआ ऑफलाइन डेटा दिख रहा है</div>
+<div id="loader" class="loader"><div id="loaderMsg">⏳ OM Fleet Services लोड हो रहा है...</div></div>
+
+<!-- ========================================================= -->
+<!-- SECTION A: CUSTOMER SELF-BOOKING (?mode=book)              -->
+<!-- ========================================================= -->
+<div id="customerApp" class="hidden">
+  <div class="header">
+    <div class="brand">
+      <h1>🚘 OM Fleet Services</h1>
+      <p>ऑनलाइन कार बुकिंग व भाड़ा कैलकुलेटर | 📞 +91 7985382899</p>
+    </div>
+    <a href="tel:+917985382899" class="lock-btn" style="text-decoration:none;">📞 कॉल</a>
+  </div>
+
+  <div class="container">
+    <div id="custFormBox" class="form-card">
+      <div style="text-align:center; margin-bottom:12px;">
+        <h3 style="color:var(--primary);">📅 अपनी गाड़ी की रफ बुकिंग करें</h3>
+        <p style="font-size:12px; color:var(--muted); margin-top:3px;">तारीख चुनें → खाली गाड़ी देखें → अनुमानित भाड़ा जानें → रिक्वेस्ट भेजें</p>
+      </div>
+
+      <div class="form-section-title">1. यात्रा की तारीख व समय</div>
+      <div class="form-grid">
+        <div><label>कब चाहिए (Start Date) *</label><input type="date" id="cStartDate" onchange="renderCustomerCars()"></div>
+        <div><label>वापसी तारीख (End Date)</label><input type="date" id="cEndDate" onchange="renderCustomerCars()"></div>
+        <div class="full"><label>गाड़ी कितने बजे चाहिए (Pickup Time) *</label><input type="time" id="cPickupTime" value="09:00"></div>
+      </div>
+
+      <div class="form-section-title">2. उपलब्ध गाड़ी चुनें *</div>
+      <input type="hidden" id="cSelectedCar">
+      <div id="custCarGrid" class="cust-car-grid"></div>
+
+      <div class="fare-est-box">
+        <label style="color:var(--primary); font-weight:700;">🧮 लाइव भाड़ा कैलकुलेटर (आना-जाना कुल अनुमानित KM डालें)</label>
+        <input type="number" id="cEstKm" placeholder="जैसे: 220 (गहमर से वाराणसी आना-जाना)" oninput="updateCustomerEstimate()">
+        <div id="cEstOutput" style="margin-top:8px; font-size:13px; font-weight:700; color:var(--primary);">
+          गाड़ी चुनकर KM डालें, अनुमानित किराया तुरंत दिखेगा।
+        </div>
+      </div>
+
+      <div class="form-section-title">3. आपकी जानकारी</div>
+      <div class="form-grid">
+        <div><label>आपका नाम *</label><input type="text" id="cName" placeholder="अपना पूरा नाम लिखें"></div>
+        <div><label>मोबाइल नंबर (WhatsApp) *</label><input type="tel" id="cPhone" placeholder="10 अंकों का नंबर"></div>
+        <div><label>पिकअप पॉइंट (कहाँ से) *</label><input type="text" id="cPickup" placeholder="जैसे: गहमर / गाज़ीपुर"></div>
+        <div><label>ड्रॉप पॉइंट (कहाँ जाना है) *</label><input type="text" id="cDrop" placeholder="जैसे: वाराणसी (लगन / शादी)"></div>
+        <div class="full"><label>📍 Google Maps लोकेशन लिंक (वैकल्पिक — ड्राइवर के रास्ते के लिए)</label><input type="url" id="cMaps" placeholder="https://maps.app.goo.gl/..."></div>
+        <div>
+          <label>डीजल व्यवस्था</label>
+          <select id="cFuel">
+            <option value="With Diesel">डीजल सहित (With Diesel)</option>
+            <option value="Without Diesel">डीजल पार्टी का (Without Diesel)</option>
+          </select>
+        </div>
+        <div><label>कोई अन्य जानकारी (वैकल्पिक)</label><input type="text" id="cNotes" placeholder="जैसे: सजी हुई गाड़ी चाहिए"></div>
+      </div>
+
+      <div style="margin-top:15px;">
+        <button class="btn btn-primary" style="width:100%; justify-content:center; padding:13px; font-size:15px;" onclick="sendCustomerBooking()">📩 रफ बुकिंग रिक्वेस्ट भेजें</button>
+      </div>
+    </div>
+
+    <div id="custSuccessBox" class="form-card hidden" style="text-align:center; padding:24px 16px;">
+      <div style="font-size:46px; margin-bottom:8px;">✅</div>
+      <h2 style="color:var(--success); margin-bottom:8px;">बुकिंग रिक्वेस्ट दर्ज हो गई!</h2>
+      <p id="custSuccessDetails" style="font-size:14px; color:#334155; line-height:1.6; margin-bottom:16px;"></p>
+      <div style="display:flex; flex-direction:column; gap:10px; max-width:340px; margin:0 auto;">
+        <a id="custWaOwnerBtn" href="#" target="_blank" class="btn btn-wa" style="justify-content:center; padding:12px; font-size:14px;">📲 तुरंत WhatsApp पर कन्फर्म करें</a>
+        <a href="tel:+917985382899" class="btn btn-call" style="justify-content:center; padding:11px; font-size:14px;">📞 मालिक को कॉल करें (+91 7985382899)</a>
+        <button class="btn btn-edit" style="justify-content:center; padding:10px;" onclick="resetCustomerForm()">➕ एक और बुकिंग करें</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- SECTION B: OWNER / DRIVER APP                              -->
+<!-- ========================================================= -->
+<div id="staffApp" class="hidden">
+  <div class="header no-print">
+    <div class="brand">
+      <h1>🚘 OM Fleet Services</h1>
+      <p>📞 +91 7985382899</p>
+    </div>
+    <button id="lockBtn" class="lock-btn" onclick="handleLockClick()">🔒 मालिक लॉगिन</button>
+    <span id="strictDriverBadge" class="driver-tag hidden">👨‍✈️ ड्राइवर मोड</span>
+  </div>
+
+  <div class="container no-print">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabBtnList" onclick="switchTab('list')">📋 बुकिंग्स</button>
+      <button class="tab-btn" id="tabBtnCal" onclick="switchTab('cal')">🗓️ कैलेंडर</button>
+      <button class="tab-btn admin-only hidden" id="tabBtnForm" onclick="openNewBooking()">➕ नई बुकिंग</button>
+      <button class="tab-btn admin-only hidden" id="tabBtnReports" onclick="switchTab('reports')">📊 रिपोर्ट / डीजल</button>
+      <button class="tab-btn admin-only hidden" id="tabBtnKhata" onclick="switchTab('khata')">👨‍✈️ ड्राइवर खाता</button>
+      <button class="tab-btn admin-only hidden" id="tabBtnFleet" onclick="switchTab('fleet')">⚙️ गाड़ियां / QR</button>
+    </div>
+
+    <!-- TAB 1: BOOKINGS -->
+    <div id="tabList">
+      <!-- Today & Tomorrow Reminder Box -->
+      <div id="todayBanner" class="banner banner-today hidden"></div>
+      <div id="docAlertBanner" class="banner banner-alert hidden admin-only"></div>
+      <div id="pendingBanner" class="banner banner-pending hidden admin-only" onclick="filterPendingOnly()">
+        <span id="pendingBannerText">🔔 नई सेल्फ-बुकिंग पेंडिंग हैं!</span>
+        <span style="text-decoration:underline;">देखें ▶</span>
+      </div>
+
+      <div class="stats-grid admin-only hidden">
+        <div class="stat-card"><div class="stat-label">कन्फर्म बुकिंग्स</div><div class="stat-val" id="stCount">0</div></div>
+        <div class="stat-card green"><div class="stat-label">कुल बिलिंग</div><div class="stat-val" id="stRevenue">₹0</div></div>
+        <div class="stat-card red"><div class="stat-label">कुल बकाया (Dues)</div><div class="stat-val" id="stBalance">₹0</div></div>
+        <div class="stat-card orange"><div class="stat-label">शुद्ध मुनाफा + कमीशन</div><div class="stat-val" id="stProfit">₹0</div></div>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="fSearch" placeholder="🔍 नाम, गाँव, नंबर खोजें..." oninput="renderBookings()">
+        <select id="fVehicle" onchange="renderBookings()"><option value="">सभी गाड़ियां</option></select>
+        <select id="fStatus" onchange="renderBookings()">
+          <option value="ACTIVE">आगामी / पेंडिंग / चालू</option>
+          <option value="DUES">🔴 सिर्फ बकाया (Dues Only)</option>
+          <option value="Pending">⏳ सिर्फ पेंडिंग (Self)</option>
+          <option value="">सभी स्टेटस</option>
+          <option value="Booked">Booked</option>
+          <option value="Running">Running</option>
+          <option value="Completed">Completed</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </div>
+
+      <div id="bookingsContainer"></div>
+    </div>
+
+    <!-- TAB 2: CALENDAR -->
+    <div id="tabCal" class="hidden">
+      <div class="form-card">
+        <div class="cal-header">
+          <button class="btn btn-edit" onclick="changeMonth(-1)">◀ पिछला</button>
+          <h3 id="calMonthTitle" style="color:var(--primary); font-size:15px;">Month</h3>
+          <button class="btn btn-edit" onclick="changeMonth(1)">अगला ▶</button>
+        </div>
+        <div class="cal-grid">
+          <div class="cal-day-name">रवि</div><div class="cal-day-name">सोम</div>
+          <div class="cal-day-name">मंगल</div><div class="cal-day-name">बुध</div>
+          <div class="cal-day-name">गुरु</div><div class="cal-day-name">शुक्र</div>
+          <div class="cal-day-name">शनि</div>
+        </div>
+        <div id="calGrid" class="cal-grid" style="margin-top:4px;"></div>
+      </div>
+      <div class="form-card">
+        <h4 id="calSelDateTitle" style="color:var(--primary); margin-bottom:10px;">किसी तारीख पर क्लिक करें</h4>
+        <div id="calAvailCars" style="margin-bottom:12px;"></div>
+        <div id="calBookedList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ADD / EDIT BOOKING -->
+    <div id="tabForm" class="hidden">
+      <div class="form-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 id="formTitle" style="color:var(--primary);">➕ नई बुकिंग जोड़ें</h3>
+          <button class="btn btn-edit" onclick="switchTab('list')">✖ बंद करें</button>
+        </div>
+
+        <div id="doubleBookAlert" class="alert-box"></div>
+        <div id="oldDuesAlert" class="alert-box" style="background:#fff7ed; border-color:#f97316; color:#9a3412;"></div>
+        <input type="hidden" id="bId">
+        <input type="hidden" id="bPaymentLog">
+
+        <div class="form-section-title">1. तारीख, समय व गाड़ी की जानकारी</div>
+        <div class="form-grid">
+          <div><label>बुकिंग तारीख (Start Date) *</label><input type="date" id="bStartDate" onchange="checkAvailability()"></div>
+          <div><label>वापसी तारीख (End Date)</label><input type="date" id="bEndDate" onchange="checkAvailability()"></div>
+          <div><label>पिकअप समय (Pickup Time)</label><input type="time" id="bPickupTime" value="09:00"></div>
+          <div><label>गाड़ी चुनें *</label><select id="bVehicle" onchange="onVehicleSelect()"></select></div>
+          <div class="full"><label>ड्राइवर चुनें</label><select id="bDriver"></select></div>
+        </div>
+
+        <div style="background:#faf5ff; border:1px solid #d8b4fe; border-radius:10px; padding:10px; margin-top:12px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#5b21b6; margin:0;">
+            <input type="checkbox" id="bIsAttached" style="width:18px; height:18px;" onchange="toggleAttachedFields()">
+            🤝 यह बाहरी / अटैच्ड गाड़ी है (Partner Commission Mode)
+          </label>
+          <div id="attachedFields" class="form-grid hidden" style="margin-top:10px;">
+            <div><label>गाड़ी मालिक का नाम / नंबर</label><input type="text" id="bPartnerName" placeholder="रमेश जी (UP61...)"></div>
+            <div><label>गाड़ी मालिक को देना है (₹)</label><input type="number" id="bPartnerPayout" value="0" oninput="calculateBill()"></div>
+          </div>
+        </div>
+
+        <div class="form-section-title">2. ग्राहक (पार्टी) की जानकारी (ऑटो-फिल सपोर्ट)</div>
+        <datalist id="custNameList"></datalist>
+        <datalist id="custPhoneList"></datalist>
+        <div class="form-grid">
+          <div><label>पार्टी का नाम *</label><input type="text" id="bCustomer" list="custNameList" placeholder="नाम लिखें" oninput="checkRepeatCustomer('name')"></div>
+          <div><label>मोबाइल नंबर *</label><input type="tel" id="bPhone" list="custPhoneList" placeholder="10 अंकों का नंबर" oninput="checkRepeatCustomer('phone')"></div>
+          <div><label>पिकअप पॉइंट (कहाँ से)</label><input type="text" id="bPickup" placeholder="जैसे: गहमर"></div>
+          <div><label>ड्रॉप पॉइंट (कहाँ जाना है)</label><input type="text" id="bDrop" placeholder="जैसे: वाराणसी"></div>
+          <div class="full"><label>📍 Google Maps पिकअप लिंक (वैकल्पिक)</label><input type="url" id="bMaps" placeholder="https://maps.app.goo.gl/..."></div>
+        </div>
+
+        <div class="form-section-title">3. किराया व रेट सिस्टम</div>
+        <div class="form-grid">
+          <div>
+            <label>रेट का प्रकार</label>
+            <select id="bPricingType" onchange="calculateBill()">
+              <option value="Fixed + Extra KM">फिक्स + एक्स्ट्रा KM</option>
+              <option value="Fixed Package">सिर्फ फिक्स पैकेज</option>
+              <option value="Per KM Only">सिर्फ प्रति KM रेट</option>
+            </select>
+          </div>
+          <div>
+            <label>डीजल व्यवस्था</label>
+            <select id="bFuelType">
+              <option value="With Diesel">With Diesel (मालिक का)</option>
+              <option value="Without Diesel">Without Diesel (पार्टी का)</option>
+            </select>
+          </div>
+          <div id="wrapBasePrice"><label>फिक्स किराया (₹)</label><input type="number" id="bBasePrice" value="0" oninput="calculateBill()"></div>
+          <div id="wrapIncKm"><label>फिक्स में शामिल KM</label><input type="number" id="bIncKm" value="0" oninput="calculateBill()"></div>
+          <div id="wrapPerKm"><label>प्रति KM रेट (₹/KM)</label><input type="number" id="bPerKm" value="0" oninput="calculateBill()"></div>
+          <div><label>टोल / नाइट / अन्य चार्ज (₹)</label><input type="number" id="bExtraCharges" value="0" oninput="calculateBill()"></div>
+        </div>
+
+        <div class="form-section-title">4. ओडोमीटर रीडिंग</div>
+        <div class="form-grid">
+          <div><label>Start Odometer (चलने से पहले KM)</label><input type="number" id="bStartOdo" placeholder="1000" oninput="calculateBill()"></div>
+          <div><label>End Odometer (आने के बाद KM)</label><input type="number" id="bEndOdo" placeholder="1220" oninput="calculateBill()"></div>
+        </div>
+
+        <div class="calc-preview">
+          <div><span>कुल चली दूरी (Total KM):</span> <strong id="calcTotalKm">0 KM</strong></div>
+          <div><span>एक्स्ट्रा KM:</span> <strong id="calcExtraKm">0 KM</strong></div>
+          <div class="total-line"><span>कुल बिल (Total Bill):</span> <strong id="calcTotalBill">₹0</strong></div>
+          <div style="color:var(--danger); font-weight:700;"><span>बकाया राशि (Balance):</span> <strong id="calcBalance">₹0</strong></div>
+          <div id="calcCommRow" class="hidden" style="color:var(--purple); font-weight:700;"><span>आपका कमीशन (Profit):</span> <strong id="calcComm">₹0</strong></div>
+        </div>
+
+        <div class="form-section-title">5. पेमेंट, खर्चा व स्टेटस</div>
+        <div class="form-grid">
+          <div><label>जमा / एडवांस राशि (₹)</label><input type="number" id="bAdvance" value="0" oninput="calculateBill()"></div>
+          <div><label>ट्रिप खर्चा (डीजल + खुराकी ₹)</label><input type="number" id="bExpense" value="0"></div>
+          <div>
+            <label>बुकिंग स्टेटस</label>
+            <select id="bStatus">
+              <option value="Pending">Pending (सेल्फ-बुकिंग)</option>
+              <option value="Booked">Booked (कन्फर्म)</option>
+              <option value="Running">Running (गाड़ी निकल चुकी)</option>
+              <option value="Completed">Completed (ट्रिप पूरी)</option>
+              <option value="Cancelled">Cancelled (रद्द)</option>
+            </select>
+          </div>
+          <div><label>नोट्स / रिमार्क</label><input type="text" id="bNotes" placeholder="कोई खास बात..."></div>
+        </div>
+
+        <div style="margin-top:15px;">
+          <button class="btn btn-primary" style="width:100%; justify-content:center; padding:12px; font-size:15px;" onclick="submitBooking()">💾 बुकिंग सेव करें</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: REPORTS, DIESEL LOGBOOK & EXCEL BACKUP -->
+    <div id="tabReports" class="hidden">
+      <!-- Car-wise Profit & Analytics -->
+      <div class="form-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 style="color:var(--primary); font-size:15px;">📊 गाड़ी-वाइज कमाई व मुनाफा रिपोर्ट</h3>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input type="month" id="repMonth" onchange="renderReports()" style="width:auto; padding:6px 8px; font-size:12px;">
+            <button class="btn btn-edit" onclick="document.getElementById('repMonth').value=''; renderReports();">सभी</button>
+            <button class="btn btn-success" onclick="exportBookingsCSV()">📥 Excel बैकअप</button>
+          </div>
+        </div>
+        <div class="report-table-wrap" id="carReportTable"></div>
+      </div>
+
+      <!-- Diesel Logbook & Mileage Calculator -->
+      <div class="form-card">
+        <div class="form-section-title" style="margin-top:0;">⛽ डीजल लॉगबुक (Fuel Entry & Mileage)</div>
+        <div class="form-grid">
+          <div><label>तारीख</label><input type="date" id="flDate"></div>
+          <div><label>गाड़ी चुनें</label><select id="flVehicle"></select></div>
+          <div><label>डीजल (Litres)</label><input type="number" step="0.1" id="flLiters" placeholder="20"></div>
+          <div><label>कुल राशि (₹)</label><input type="number" id="flAmount" placeholder="1800"></div>
+          <div><label>डीजल भरवाते समय ओडोमीटर (KM)</label><input type="number" id="flOdo" placeholder="25400"></div>
+          <div><label>पंप / नोट (वैकल्पिक)</label><input type="text" id="flNote" placeholder="जैसे: गहमर पेट्रोल पंप"></div>
+          <div class="full"><button class="btn btn-primary" style="width:100%; justify-content:center; padding:10px;" onclick="addFuelEntry()">⛽ डीजल एंट्री सेव करें</button></div>
+        </div>
+
+        <div class="form-section-title">📈 गाड़ी-वाइज असली माइलेज (Mileage Summary)</div>
+        <div id="mileageSummaryBox"></div>
+
+        <div class="form-section-title">📜 हाल की डीजल एंट्रियां</div>
+        <div id="fuelHistoryList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 5: DRIVER KHATA -->
+    <div id="tabKhata" class="hidden">
+      <div class="form-card">
+        <div class="form-section-title" style="margin-top:0;">➕ ड्राइवर भत्ता / पेमेंट एंट्री</div>
+        <div class="form-grid">
+          <div><label>तारीख</label><input type="date" id="lDate"></div>
+          <div><label>ड्राइवर चुनें</label><select id="lDriver"></select></div>
+          <div>
+            <label>एंट्री का प्रकार</label>
+            <select id="lType">
+              <option value="Bhatta">भत्ता / खुराकी बनी (+ देना है)</option>
+              <option value="Payment">पेमेंट / एडवांस दिया (- जमा)</option>
+            </select>
+          </div>
+          <div><label>राशि (₹)</label><input type="number" id="lAmount" placeholder="500"></div>
+          <div class="full"><label>विवरण / ट्रिप नोट</label><input type="text" id="lNote" placeholder="वाराणसी लगन खुराकी"></div>
+          <div class="full"><button class="btn btn-primary" style="width:100%; justify-content:center; padding:10px;" onclick="addLedgerEntry()">💾 खाते में जोड़ें</button></div>
+        </div>
+      </div>
+      <div class="form-card">
+        <div class="form-section-title" style="margin-top:0;">📊 ड्राइवर-वाइज हिसाब</div>
+        <div id="driverSummaryList"></div>
+      </div>
+      <div class="form-card">
+        <div class="form-section-title" style="margin-top:0;">📜 हाल की एंट्रियां</div>
+        <div id="ledgerHistoryList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 6: FLEET, DOCS, QR & SETTINGS -->
+    <div id="tabFleet" class="hidden">
+      <div class="form-card" style="border:2px solid var(--primary-light);">
+        <div class="form-section-title" style="margin-top:0;">🏪 दुकान का QR पोस्टर, ड्राइवर लिंक व बैकअप</div>
+        <div class="btn-row">
+          <button class="btn btn-primary" style="flex:1; justify-content:center; padding:10px;" onclick="openShopQrPoster()">🖨️ QR पोस्टर</button>
+          <button class="btn btn-wa" style="flex:1; justify-content:center; padding:10px;" onclick="copyCustomLink('book')">📋 ग्राहक लिंक</button>
+          <button class="btn btn-teal" style="flex:1; justify-content:center; padding:10px;" onclick="copyCustomLink('driver')">👨‍✈️ ड्राइवर लिंक</button>
+          <button class="btn btn-success" style="flex:1; justify-content:center; padding:10px;" onclick="exportBookingsCSV()">📥 Excel बैकअप</button>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-section-title" style="margin-top:0;">📱 UPI पेमेंट सेटिंग</div>
+        <div class="form-grid">
+          <div class="full"><label>आपकी UPI ID (जैसे: 7985382899@ybl)</label><input type="text" id="setUpiId" placeholder="example@ybl"></div>
+          <div class="full"><button class="btn btn-qr" style="width:100%; justify-content:center; padding:10px;" onclick="saveUpiSettings()">💾 UPI ID सेव करें</button></div>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-section-title" style="margin-top:0;">🚗 गाड़ियां, कागज़ात (Docs) व सर्विसिंग</div>
+        <div class="form-grid">
+          <div><label>गाड़ी का नाम *</label><input type="text" id="vName" placeholder="Scorpio"></div>
+          <div><label>गाड़ी नंबर</label><input type="text" id="vNum" placeholder="UP61-XX-0003"></div>
+          <div><label>Base Rate (₹)</label><input type="number" id="vBase" placeholder="2200"></div>
+          <div><label>शामिल KM</label><input type="number" id="vIncKm" placeholder="100"></div>
+          <div><label>प्रति KM रेट (₹)</label><input type="number" id="vPerKm" placeholder="10"></div>
+          <div><label>इंश्योरेंस एक्सपायरी</label><input type="date" id="vIns"></div>
+          <div><label>पॉल्यूशन (PUC) एक्सपायरी</label><input type="date" id="vPuc"></div>
+          <div><label>परमिट / फिटनेस एक्सपायरी</label><input type="date" id="vPermit"></div>
+          <div><label>मौजूदा ओडोमीटर (KM)</label><input type="number" id="vCurOdo" placeholder="25000"></div>
+          <div><label>अगली सर्विसिंग (KM)</label><input type="number" id="vNextSrv" placeholder="30000"></div>
+          <div class="full"><button class="btn btn-primary" style="width:100%; justify-content:center; padding:10px;" onclick="addVehicle()">💾 गाड़ी व डॉक्यूमेंट सेव करें</button></div>
+        </div>
+        <div id="fleetList" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-section-title" style="margin-top:0;">👨‍✈️ ड्राइवर जोड़ें / अपडेट करें</div>
+        <div class="form-grid">
+          <div><label>ड्राइवर का नाम</label><input type="text" id="dName" placeholder="नाम लिखें"></div>
+          <div><label>मोबाइल नंबर</label><input type="tel" id="dPhone" placeholder="10 अंकों का नंबर"></div>
+          <div class="full"><button class="btn btn-primary" style="width:100%; justify-content:center; padding:10px;" onclick="addDriver()">➕ ड्राइवर सेव करें</button></div>
+        </div>
+        <div id="driverList" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-section-title" style="margin-top:0;">🔐 Admin PIN बदलें</div>
+        <div class="form-grid">
+          <div><label>पुरानी PIN</label><input type="password" id="oldPin" placeholder="****"></div>
+          <div><label>नई PIN (कम से कम 4 अंक)</label><input type="password" id="newPin" placeholder="****"></div>
+          <div class="full"><button class="btn btn-primary" style="width:100%; justify-content:center; padding:10px;" onclick="changePin()">🔑 PIN अपडेट करें</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div id="pinModal" class="modal-bg no-print">
+  <div class="modal">
+    <h3>🔐 मालिक मोड अनलॉक करें</h3>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">डिफ़ॉल्ट PIN: 1234</p>
+    <input type="password" id="pinInput" placeholder="••••" maxlength="8" style="text-align:center; font-size:20px; letter-spacing:6px; margin-bottom:14px;">
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-edit" style="flex:1; justify-content:center; padding:10px;" onclick="closeModal('pinModal')">रद्द</button>
+      <button class="btn btn-primary" style="flex:1; justify-content:center; padding:10px;" onclick="submitPin()">अनलॉक</button>
+    </div>
+  </div>
+</div>
+
+<div id="payModal" class="modal-bg no-print">
+  <div class="modal" style="text-align:left;">
+    <h3 style="text-align:center;">💰 जमा पेमेंट जोड़ें</h3>
+    <p id="payModalInfo" style="font-size:12.5px; color:var(--muted); margin-bottom:10px; text-align:center;"></p>
+    <input type="hidden" id="payBookId">
+    <label>कितना पैसा मिला (₹)</label>
+    <input type="number" id="payAmount" placeholder="1000" style="margin-bottom:10px;">
+    <label>पेमेंट का माध्यम</label>
+    <select id="payMode" style="margin-bottom:14px;">
+      <option value="Cash">Cash (नकद)</option><option value="UPI">UPI / PhonePe / GPay</option><option value="Bank">Bank Transfer</option>
+    </select>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-edit" style="flex:1; justify-content:center; padding:10px;" onclick="closeModal('payModal')">रद्द</button>
+      <button class="btn btn-success" style="flex:1; justify-content:center; padding:10px;" onclick="submitPartPayment()">✅ जमा करें</button>
+    </div>
+  </div>
+</div>
+
+<div id="odoModal" class="modal-bg no-print">
+  <div class="modal" style="text-align:left;">
+    <h3 style="text-align:center;">🚦 ओडोमीटर रीडिंग भरें</h3>
+    <p id="odoModalInfo" style="font-size:12.5px; color:var(--muted); margin-bottom:10px; text-align:center;"></p>
+    <input type="hidden" id="odoBookId">
+    <label>Start Odometer (निकलते समय KM)</label>
+    <input type="number" id="odoStartIn" placeholder="1000" style="margin-bottom:10px;">
+    <label>End Odometer (लौटने के बाद KM)</label>
+    <input type="number" id="odoEndIn" placeholder="1220" style="margin-bottom:14px;">
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-edit" style="flex:1; justify-content:center; padding:10px;" onclick="closeModal('odoModal')">रद्द</button>
+      <button class="btn btn-primary" style="flex:1; justify-content:center; padding:10px;" onclick="submitDriverOdo()">💾 सेव करें</button>
+    </div>
+  </div>
+</div>
+
+<div id="qrModal" class="modal-bg no-print">
+  <div class="modal">
+    <h3>📱 UPI पेमेंट QR कोड</h3>
+    <p id="qrCustInfo" style="font-size:13px; color:var(--muted); margin-bottom:10px;"></p>
+    <label style="text-align:left;">पेमेंट राशि (₹)</label>
+    <input type="number" id="qrAmountInput" oninput="refreshQrImage()" style="text-align:center; font-weight:700; font-size:18px; margin-bottom:10px;">
+    <div id="qrImgWrap" style="margin:10px 0; min-height:220px; display:flex; align-items:center; justify-content:center;"></div>
+    <p id="qrUpiText" style="font-size:12px; font-weight:600; color:var(--primary); margin-bottom:12px;"></p>
+    <button class="btn btn-edit" style="width:100%; justify-content:center; padding:10px;" onclick="closeModal('qrModal')">बंद करें</button>
+  </div>
+</div>
+
+<div id="pngModal" class="modal-bg no-print">
+  <div class="modal" style="max-width:440px;">
+    <h3>🖼️ डिजिटल इमेज रसीद (PNG)</h3>
+    <canvas id="receiptCanvas" style="width:100%; border-radius:10px; border:1px solid #cbd5e1; margin:8px 0;"></canvas>
+    <div style="display:flex; gap:8px; margin-top:8px;">
+      <button class="btn btn-wa" style="flex:1; justify-content:center; padding:10px;" onclick="sharePngReceipt()">📲 शेयर (WhatsApp)</button>
+      <button class="btn btn-png" style="flex:1; justify-content:center; padding:10px;" onclick="downloadPngReceipt()">⬇️ डाउनलोड PNG</button>
+    </div>
+    <button class="btn btn-edit" style="width:100%; justify-content:center; padding:9px; margin-top:8px;" onclick="closeModal('pngModal')">बंद करें</button>
+  </div>
+</div>
+
+<div id="invoiceModal" class="modal-bg">
+  <div class="modal invoice-modal">
+    <div id="invoicePrintArea" class="inv-box"></div>
+    <div class="no-print" style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-pdf" style="flex:1; justify-content:center; padding:11px; font-size:14px;" onclick="window.print()">🖨️ प्रिंट / PDF सेव करें</button>
+      <button class="btn btn-edit" style="padding:11px;" onclick="closeModal('invoiceModal')">✖ बंद करें</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ==============================================================
+  // यहाँ अपना Google Apps Script का Web App URL (/exec) पेस्ट करें:
+  // ==============================================================
+  const API_URL = "https://script.google.com/macros/s/AKfycbziNUDf3L2HpuuCj8KI_pgLgIRW7qPfxDPIcg-JzxfH/dev";
+  const OWNER_WA = "917985382899";
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const APP_MODE = urlParams.get('mode') === 'book' ? 'customer' : (urlParams.get('mode') === 'driver' ? 'driver' : 'staff');
+
+  let appData = { bookings: [], fleet: [], drivers: [], ledger: [], fuelLogs: [], upiId: '' };
+  let custData = { fleet: [], busySlots: [] };
+  let isAdmin = false, adminPin = '';
+  let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
+  let selectedCalDate = new Date().toISOString().split('T')[0];
+  let activeQrBooking = null, activePngId = '';
+  const MONTHS_HI = ['जनवरी','फ़रवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्टूबर','नवंबर','दिसंबर'];
+
+  function saveLocal(k, v) { try { localStorage.setItem(k, v); } catch(e) {} }
+  function getLocal(k) { try { return localStorage.getItem(k) || ''; } catch(e) { return ''; } }
+  function removeLocal(k) { try { localStorage.removeItem(k); } catch(e) {} }
+  function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+  function showLoader(show, msg) {
+    document.getElementById('loaderMsg').textContent = msg || '⏳ प्रोसेस हो रहा है...';
+    document.getElementById('loader').style.display = show ? 'flex' : 'none';
+  }
+
+  function formatTime12Hr(t) {
+    if (!t) return '';
+    const p = String(t).split(':');
+    if (p.length < 2) return t;
+    let h = parseInt(p[0], 10);
+    if (isNaN(h)) return t;
+    const ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return (h < 10 ? '0' + h : h) + ':' + p[1] + ' ' + ap;
+  }
+
+  function getDateOffset(days) {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.toISOString().split('T')[0];
+  }
+
+  async function apiGet(action) {
+    const res = await fetch(API_URL + '?action=' + encodeURIComponent(action));
+    return await res.json();
+  }
+
+  async function apiPost(payload) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  }
+
+  async function initApp() {
+    if (API_URL.includes('PASTE_YOUR_APPS_SCRIPT')) {
+      showLoader(false);
+      alert('कृपया index.html में API_URL की जगह अपना Google Apps Script लिंक पेस्ट करें!');
+      return;
+    }
+    if (APP_MODE === 'customer') {
+      document.getElementById('customerApp').classList.remove('hidden');
+      loadCustomerView();
+      return;
+    }
+
+    document.getElementById('staffApp').classList.remove('hidden');
+    const today = getDateOffset(0);
+    document.getElementById('lDate').value = today;
+    document.getElementById('flDate').value = today;
+
+    if (APP_MODE === 'driver') {
+      removeLocal('om_admin_pin');
+      document.getElementById('lockBtn').classList.add('hidden');
+      document.getElementById('strictDriverBadge').classList.remove('hidden');
+      loadData();
+      return;
+    }
+
+    const savedPin = getLocal('om_admin_pin');
+    if (savedPin) { isAdmin = true; adminPin = savedPin; updateAdminUI(); }
+    loadData();
+  }
+
+  // =========================================================
+  // CUSTOMER SELF-BOOKING
+  // =========================================================
+  async function loadCustomerView() {
+    showLoader(true, '⏳ उपलब्ध गाड़ियां लोड हो रही हैं...');
+    const today = getDateOffset(0);
+    document.getElementById('cStartDate').value = today;
+    document.getElementById('cEndDate').value = today;
+    try {
+      const res = await apiGet('getCustomerData');
+      if (res.success) { custData = res; renderCustomerCars(); } else alert(res.error);
+    } catch (e) { alert('नेटवर्क एरर: ' + e.message); }
+    showLoader(false);
+  }
+
+  function renderCustomerCars() {
+    const sDate = document.getElementById('cStartDate').value;
+    const eDate = document.getElementById('cEndDate').value || sDate;
+    let selCar = document.getElementById('cSelectedCar').value;
+
+    document.getElementById('custCarGrid').innerHTML = custData.fleet.map(v => {
+      const isBusy = custData.busySlots.some(s => s.vehicle === v.name && sDate <= s.endDate && eDate >= s.startDate);
+      if (isBusy && selCar === v.name) { document.getElementById('cSelectedCar').value = ''; selCar = ''; }
+      const cls = 'cust-car-card' + (isBusy ? ' busy' : '') + (selCar === v.name ? ' selected' : '');
+      return `<div class="${cls}" ${isBusy ? '' : `onclick="selectCustomerCar('${v.name}')"`}>
+        <div class="cust-car-name">🚘 ${v.name}</div>
+        <div class="cust-car-rate">Base: <b>₹${v.basePrice}</b> (${v.includedKm} km)<br>एक्स्ट्रा: ₹${v.perKm}/km</div>
+        <span class="cust-car-tag ${isBusy ? 'tag-busy' : 'tag-avail'}">${isBusy ? '🔴 बुक है' : '✅ खाली है'}</span>
+      </div>`;
+    }).join('');
+    updateCustomerEstimate();
+  }
+
+  function selectCustomerCar(name) { document.getElementById('cSelectedCar').value = name; renderCustomerCars(); }
+
+  function updateCustomerEstimate() {
+    const carName = document.getElementById('cSelectedCar').value;
+    const km = Number(document.getElementById('cEstKm').value) || 0;
+    const out = document.getElementById('cEstOutput');
+    if (!carName) { out.innerHTML = 'ऊपर से कोई खाली गाड़ी चुनें।'; return; }
+    const v = custData.fleet.find(x => x.name === carName); if (!v) return;
+    if (km <= 0) { out.innerHTML = `🚘 <b>${v.name}</b> — शुरुआती किराया: <b>₹${v.basePrice}</b> (${v.includedKm} km तक) + ₹${v.perKm}/km`; return; }
+    const extraKm = Math.max(0, km - v.includedKm);
+    const estTotal = v.basePrice + (extraKm * v.perKm);
+    out.innerHTML = `🚘 <b>${v.name}</b> (${km} KM) का अनुमानित भाड़ा: <span style="font-size:17px; color:#16a34a;">₹${estTotal}</span><br><span style="font-size:11px; color:#475569;">(₹${v.basePrice} फिक्स + ${extraKm} एक्स्ट्रा KM × ₹${v.perKm})</span>`;
+  }
+
+  async function sendCustomerBooking() {
+    const startDate = document.getElementById('cStartDate').value;
+    const endDate = document.getElementById('cEndDate').value || startDate;
+    const pickupTime = document.getElementById('cPickupTime').value;
+    const vehicle = document.getElementById('cSelectedCar').value;
+    const estKm = Number(document.getElementById('cEstKm').value) || 0;
+    const name = document.getElementById('cName').value.trim();
+    const phone = document.getElementById('cPhone').value.trim();
+    const pickup = document.getElementById('cPickup').value.trim();
+    const drop = document.getElementById('cDrop').value.trim();
+    const mapsLink = document.getElementById('cMaps').value.trim();
+    const fuel = document.getElementById('cFuel').value;
+    const notes = document.getElementById('cNotes').value.trim();
+
+    if (!startDate || !vehicle) return alert('कृपया तारीख और एक खाली गाड़ी चुनें।');
+    if (!name || !phone || !pickup || !drop) return alert('कृपया नाम, मोबाइल नंबर, पिकअप व ड्रॉप पॉइंट भरें।');
+
+    showLoader(true, '📩 बुकिंग रिक्वेस्ट भेजी जा रही है...');
+    try {
+      const res = await apiPost({
+        action: 'submitSelfBooking',
+        data: { startDate, endDate, pickupTime, vehicle, estKm, customerName: name, phone, pickupPoint: pickup, dropPoint: drop, mapsLink, fuelType: fuel, notes }
+      });
+      showLoader(false);
+      if (!res.success) return alert('❌ ' + res.message);
+
+      const timeLabel = formatTime12Hr(pickupTime);
+      document.getElementById('custFormBox').classList.add('hidden');
+      document.getElementById('custSuccessBox').classList.remove('hidden');
+      document.getElementById('custSuccessDetails').innerHTML =
+        `<b>रिक्वेस्ट नं.:</b> ${res.id}<br><b>गाड़ी:</b> ${vehicle}<br><b>रूट:</b> ${pickup} ➔ ${drop}<br>` +
+        `<b>तारीख व समय:</b> ${startDate} | ⏰ ${timeLabel}<br><b>अनुमानित भाड़ा:</b> ₹${res.estimatedPrice}`;
+
+      const waMsg = `*🚘 नई सेल्फ-बुकिंग रिक्वेस्ट (${res.id})*\n👤 नाम: ${name}\n📞 मोबाइल: ${phone}\n📅 तारीख: ${startDate}\n⏰ समय: ${timeLabel}\n🚗 गाड़ी: ${vehicle}\n📍 पिकअप: ${pickup}\n🏁 ड्रॉप: ${drop}\n💰 अनुमानित भाड़ा: ₹${res.estimatedPrice}\nकृपया कन्फर्म करें। 🙏`;
+      document.getElementById('custWaOwnerBtn').href = `https://wa.me/${OWNER_WA}?text=${encodeURIComponent(waMsg)}`;
+    } catch (e) { showLoader(false); alert('नेटवर्क एरर: ' + e.message); }
+  }
+
+  function resetCustomerForm() {
+    ['cName','cPhone','cPickup','cDrop','cMaps','cNotes','cEstKm','cSelectedCar'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('custSuccessBox').classList.add('hidden');
+    document.getElementById('custFormBox').classList.remove('hidden');
+    loadCustomerView();
+  }
+
+  // =========================================================
+  // STAFF / ADMIN LOAD & CACHE
+  // =========================================================
+  async function loadData() {
+    showLoader(true, '⏳ डेटा सिंक हो रहा है...');
+    try {
+      const res = await apiGet('getInitialData');
+      if (res.success) {
+        appData = res;
+        if (!appData.fuelLogs) appData.fuelLogs = [];
+        saveLocal('om_fleet_cache', JSON.stringify(appData));
+        document.getElementById('offlineBar').style.display = 'none';
+      } else throw new Error(res.error);
+    } catch (e) {
+      const cached = getLocal('om_fleet_cache');
+      if (cached) {
+        appData = JSON.parse(cached);
+        if (!appData.fuelLogs) appData.fuelLogs = [];
+        document.getElementById('offlineBar').style.display = 'block';
+      } else alert('डेटा लोड नहीं हो पाया: ' + e.message);
+    }
+    document.getElementById('setUpiId').value = appData.upiId || '';
+    populateDropdowns();
+    populateCustomerDatalists();
+    renderTodayTomorrow();
+    renderDocAlerts();
+    renderBookings();
+    renderFleetAndDrivers();
+    renderDriverKhata();
+    renderReports();
+    renderCalendar();
+    showLoader(false);
+  }
+
+  // --- FEATURE 5: TODAY & TOMORROW REMINDER BOX ---
+  function renderTodayTomorrow() {
+    const box = document.getElementById('todayBanner');
+    const today = getDateOffset(0), tomorrow = getDateOffset(1);
+    const soon = appData.bookings.filter(b =>
+      (b.status === 'Booked' || b.status === 'Running') && (b.startDate === today || b.startDate === tomorrow)
+    ).sort((a, b) => a.startDate.localeCompare(b.startDate) || (a.pickupTime || '').localeCompare(b.pickupTime || ''));
+
+    if (!soon.length) { box.classList.add('hidden'); return; }
+    box.innerHTML = `<div>⏰ आज और कल की ड्यूटी (${soon.length})</div>` + soon.map(b => {
+      const tag = b.startDate === today ? '🔵 आज' : '🟠 कल';
+      const t = b.pickupTime ? formatTime12Hr(b.pickupTime) : '';
+      return `<div class="today-row">
+        <span>${tag} ${t} • 🚘 ${b.vehicle} — ${b.customerName} (${b.pickupPoint || ''})</span>
+        ${isAdmin ? `<button class="btn btn-wa" style="padding:4px 8px; font-size:11px;" onclick="sendReminderWa('${b.id}')">📲 रिमाइंडर</button>` : ''}
+      </div>`;
+    }).join('');
+    box.classList.remove('hidden');
+  }
+
+  function sendReminderWa(id) {
+    const b = appData.bookings.find(x => x.id === id); if (!b) return;
+    let ph = b.phone.replace(/\D/g, ''); if (ph.length === 10) ph = '91' + ph;
+    const when = b.startDate === getDateOffset(0) ? 'आज' : 'कल (' + b.startDate + ')';
+    const msg = `नमस्ते ${b.customerName} जी 🙏\n*OM Fleet Services* से रिमाइंडर:\n${when} आपकी *${b.vehicle}* गाड़ी तय समय *${formatTime12Hr(b.pickupTime) || 'सुबह'}* पर *${b.pickupPoint || 'पिकअप पॉइंट'}* पहुँच जाएगी।\nड्राइवर: ${b.driver || 'तय हो रहा है'}\nसंपर्क: +91 7985382899`;
+    window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  // --- FEATURE 3: REPEAT CUSTOMER AUTO-FILL & OLD DUES ALERT ---
+  function populateCustomerDatalists() {
+    const names = new Set(), phones = new Set();
+    appData.bookings.forEach(b => {
+      if (b.customerName) names.add(b.customerName);
+      if (b.phone) phones.add(b.phone);
+    });
+    document.getElementById('custNameList').innerHTML = [...names].map(n => `<option value="${n}">`).join('');
+    document.getElementById('custPhoneList').innerHTML = [...phones].map(p => `<option value="${p}">`).join('');
+  }
+
+  function checkRepeatCustomer(field) {
+    const nameVal = document.getElementById('bCustomer').value.trim().toLowerCase();
+    const phoneVal = document.getElementById('bPhone').value.replace(/\D/g, '');
+    const curId = document.getElementById('bId').value;
+    const box = document.getElementById('oldDuesAlert');
+
+    let matched = [];
+    if (field === 'phone' && phoneVal.length >= 10) {
+      matched = appData.bookings.filter(b => b.phone.replace(/\D/g, '') === phoneVal);
+      if (matched.length && !nameVal) {
+        const last = matched[matched.length - 1];
+        document.getElementById('bCustomer').value = last.customerName;
+        if (!document.getElementById('bPickup').value) document.getElementById('bPickup').value = last.pickupPoint;
+      }
+    } else if (field === 'name' && nameVal.length >= 3) {
+      matched = appData.bookings.filter(b => b.customerName.toLowerCase() === nameVal);
+      if (matched.length && !phoneVal) {
+        const last = matched[matched.length - 1];
+        document.getElementById('bPhone').value = last.phone;
+        if (!document.getElementById('bPickup').value) document.getElementById('bPickup').value = last.pickupPoint;
+      }
+    }
+
+    let oldDue = 0, dueTrips = 0;
+    matched.forEach(b => {
+      if (b.id !== curId && b.status !== 'Cancelled' && b.status !== 'Pending' && b.balance > 0) {
+        oldDue += b.balance; dueTrips++;
+      }
+    });
+
+    if (oldDue > 0) {
+      box.innerHTML = `🔴 पुराना बकाया अलर्ट! इस ग्राहक का पिछली ${dueTrips} ट्रिप का कुल <b>₹${oldDue}</b> उधार बाकी है!`;
+      box.style.display = 'block';
+    } else {
+      box.style.display = 'none';
+    }
+  }
+
+  // --- FEATURE 4: CUSTOMER PASSBOOK (STATEMENT) ---
+  function openCustomerPassbook(phone, name) {
+    const cleanPh = String(phone || '').replace(/\D/g, '');
+    const list = appData.bookings.filter(b =>
+      b.status !== 'Cancelled' && (cleanPh ? b.phone.replace(/\D/g, '') === cleanPh : b.customerName === name)
+    ).sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+    let totBill = 0, totPaid = 0, totBal = 0;
+    const rows = list.map(b => {
+      totBill += b.totalBill; totPaid += b.advance; totBal += b.balance;
+      const rt = (b.pickupPoint && b.dropPoint) ? `${b.pickupPoint} ➔ ${b.dropPoint}` : (b.pickupPoint || b.dropPoint || '—');
+      return `<tr><td>${b.startDate}</td><td>${b.vehicle}<br><small>${rt}</small></td><td class="inv-right">₹${b.totalBill}</td><td class="inv-right" style="color:var(--success)">₹${b.advance}</td><td class="inv-right" style="color:var(--danger)">₹${b.balance}</td></tr>`;
+    }).join('');
+
+    const waTxt = `*📒 पार्टी पासबुक - OM Fleet Services*\n👤 नाम: ${name} (${phone})\nकुल ट्रिप: ${list.length}\n💰 कुल बिल: ₹${totBill}\n✅ कुल जमा: ₹${totPaid}\n🔴 कुल बकाया: ₹${totBal}\nसंपर्क: +91 7985382899`;
+    const waUrl = `https://wa.me/${cleanPh.length === 10 ? '91' + cleanPh : cleanPh}?text=${encodeURIComponent(waTxt)}`;
+
+    document.getElementById('invoicePrintArea').innerHTML = `
+      <div class="inv-head">
+        <div><h2 style="color:var(--primary)">🚘 OM Fleet Services</h2><div style="font-size:12px;">पार्टी पासबुक / खाता स्टेटमेंट | 📞 +91 7985382899</div></div>
+        <div style="text-align:right; font-size:12px;"><b>ग्राहक:</b> ${name}<br><b>मोबाइल:</b> ${phone}</div>
+      </div>
+      <table class="inv-table">
+        <thead><tr><th>तारीख</th><th>गाड़ी / रूट</th><th class="inv-right">बिल</th><th class="inv-right">जमा</th><th class="inv-right">बकाया</th></tr></thead>
+        <tbody>${rows}
+          <tr style="font-weight:700; background:#f8fafc;"><td colspan="2">कुल योग (${list.length} ट्रिप)</td><td class="inv-right">₹${totBill}</td><td class="inv-right" style="color:var(--success)">₹${totPaid}</td><td class="inv-right" style="color:var(--danger)">₹${totBal}</td></tr>
+        </tbody>
+      </table>
+      <div class="no-print" style="margin-top:10px; text-align:right;">
+        <a href="${waUrl}" target="_blank" class="btn btn-wa">📲 स्टेटमेंट WhatsApp पर भेजें</a>
+      </div>`;
+    document.getElementById('invoiceModal').style.display = 'flex';
+  }
+
+  // --- FEATURE 1 & 2: CAR-WISE REPORTS & DIESEL MILEAGE ---
+  function renderReports() {
+    const mon = document.getElementById('repMonth').value; // YYYY-MM or ''
+    const carStats = {};
+    appData.fleet.forEach(v => carStats[v.name] = { trips: 0, km: 0, rev: 0, exp: 0, fuelCost: 0, fuelLit: 0 });
+    let attTrips = 0, attRev = 0, attComm = 0;
+
+    appData.bookings.forEach(b => {
+      if (b.status === 'Cancelled' || b.status === 'Pending') return;
+      if (mon && !b.startDate.startsWith(mon)) return;
+      if (b.isAttached) {
+        attTrips++; attRev += b.totalBill; attComm += b.commission;
+      } else {
+        if (!carStats[b.vehicle]) carStats[b.vehicle] = { trips: 0, km: 0, rev: 0, exp: 0, fuelCost: 0, fuelLit: 0 };
+        carStats[b.vehicle].trips++;
+        carStats[b.vehicle].km += b.totalKm;
+        carStats[b.vehicle].rev += b.totalBill;
+        carStats[b.vehicle].exp += b.expense;
+      }
+    });
+
+    appData.fuelLogs.forEach(f => {
+      if (mon && !f.date.startsWith(mon)) return;
+      if (!carStats[f.vehicle]) carStats[f.vehicle] = { trips: 0, km: 0, rev: 0, exp: 0, fuelCost: 0, fuelLit: 0 };
+      carStats[f.vehicle].fuelCost += f.amount;
+      carStats[f.vehicle].fuelLit += f.liters;
+    });
+
+    let rows = Object.keys(carStats).map(name => {
+      const c = carStats[name];
+      const totalExp = c.exp + c.fuelCost;
+      const profit = c.rev - totalExp;
+      return `<tr><td><b>🚘 ${name}</b></td><td>${c.trips}</td><td>${c.km} km</td><td class="inv-right">₹${c.rev}</td><td class="inv-right">₹${totalExp}</td><td class="inv-right" style="font-weight:700; color:${profit >= 0 ? 'var(--success)' : 'var(--danger)'}">₹${profit}</td></tr>`;
+    }).join('');
+
+    if (attTrips > 0) {
+      rows += `<tr style="background:#faf5ff;"><td><b>🤝 अटैच्ड गाड़ियां</b></td><td>${attTrips}</td><td>—</td><td class="inv-right">₹${attRev}</td><td class="inv-right">₹${attRev - attComm}</td><td class="inv-right" style="font-weight:700; color:var(--purple)">₹${attComm}</td></tr>`;
+    }
+
+    document.getElementById('carReportTable').innerHTML = `<table class="inv-table">
+      <thead><tr><th>गाड़ी</th><th>ट्रिप</th><th>कुल KM</th><th class="inv-right">कमाई</th><th class="inv-right">खर्चा+डीजल</th><th class="inv-right">शुद्ध मुनाफा</th></tr></thead>
+      <tbody>${rows}</tbody></table>`;
+
+    // Mileage Summary per vehicle (from FuelLog odometer spans)
+    const byCar = {};
+    appData.fuelLogs.forEach(f => {
+      if (!byCar[f.vehicle]) byCar[f.vehicle] = [];
+      byCar[f.vehicle].push(f);
+    });
+
+    const mHtml = Object.keys(byCar).map(veh => {
+      const logs = byCar[veh].slice().sort((a, b) => a.odometer - b.odometer);
+      const totLit = logs.reduce((s, x) => s + x.liters, 0);
+      const totAmt = logs.reduce((s, x) => s + x.amount, 0);
+      let mileageTxt = '2+ रीडिंग चाहिए', perKmTxt = '—';
+      if (logs.length >= 2 && logs[logs.length - 1].odometer > logs[0].odometer) {
+        const dist = logs[logs.length - 1].odometer - logs[0].odometer;
+        // Fuel used between first and last reading (sum of all fills except the very first fill)
+        const usedLit = logs.slice(1).reduce((s, x) => s + x.liters, 0);
+        const usedAmt = logs.slice(1).reduce((s, x) => s + x.amount, 0);
+        if (usedLit > 0) {
+          mileageTxt = (dist / usedLit).toFixed(1) + ' KM/L';
+          perKmTxt = '₹' + (usedAmt / dist).toFixed(2) + '/km';
+        }
+      }
+      return `<div class="list-item">
+        <div><strong>⛽ ${veh}</strong><br><span style="font-size:11.5px; color:var(--muted);">कुल डीजल: ${totLit.toFixed(1)} L (₹${totAmt})</span></div>
+        <div style="text-align:right;"><b style="color:var(--primary); font-size:14px;">${mileageTxt}</b><br><span style="font-size:11px; color:var(--muted);">खर्च: ${perKmTxt}</span></div>
+      </div>`;
+    }).join('');
+    document.getElementById('mileageSummaryBox').innerHTML = mHtml || '<div style="font-size:12px; color:var(--muted);">माइलेज देखने के लिए कम से कम 2 डीजल एंट्री (ओडोमीटर सहित) डालें।</div>';
+
+    document.getElementById('fuelHistoryList').innerHTML = appData.fuelLogs.slice().reverse().slice(0, 20).map(f => `
+      <div class="list-item">
+        <div><strong>${f.vehicle}</strong> — ${f.liters} L (<b>₹${f.amount}</b>)<br><span style="font-size:11px; color:var(--muted);">📅 ${f.date} | 🚦 Odo: ${f.odometer} km ${f.note ? '• ' + f.note : ''}</span></div>
+        <button class="btn btn-danger" onclick="removeFuel('${f.id}')">🗑️</button>
+      </div>`).join('') || '<div style="font-size:12px; color:var(--muted);">कोई डीजल एंट्री नहीं।</div>';
+  }
+
+  async function addFuelEntry() {
+    const data = {
+      date: document.getElementById('flDate').value,
+      vehicle: document.getElementById('flVehicle').value,
+      liters: Number(document.getElementById('flLiters').value) || 0,
+      amount: Number(document.getElementById('flAmount').value) || 0,
+      odometer: Number(document.getElementById('flOdo').value) || 0,
+      note: document.getElementById('flNote').value.trim()
+    };
+    if (!data.vehicle || data.liters <= 0 || data.amount <= 0) return alert('गाड़ी, लीटर और राशि भरें।');
+    showLoader(true, '⛽ सेव हो रहा है...');
+    const res = await apiPost({ action: 'saveFuel', pin: adminPin, data });
+    showLoader(false); alert(res.message);
+    if (res.success) { ['flLiters','flAmount','flOdo','flNote'].forEach(i => document.getElementById(i).value = ''); loadData(); }
+  }
+
+  async function removeFuel(id) {
+    if (!confirm('डीजल एंट्री हटाएं?')) return;
+    showLoader(true);
+    const res = await apiPost({ action: 'deleteFuel', pin: adminPin, id });
+    showLoader(false); if (res.success) loadData();
+  }
+
+  // --- FEATURE 7: 1-CLICK EXCEL / CSV BACKUP ---
+  function exportBookingsCSV() {
+    const headers = ['ID','StartDate','EndDate','Time','Customer','Phone','Pickup','Drop','Vehicle','Driver','Fuel','TotalKm','TotalBill','Advance','Balance','Expense','Status','Attached','Commission','Notes'];
+    const esc = v => '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"';
+    const rows = appData.bookings.map(b => [
+      b.id, b.startDate, b.endDate, b.pickupTime, b.customerName, b.phone,
+      b.pickupPoint, b.dropPoint, b.vehicle, b.driver, b.fuelType, b.totalKm,
+      b.totalBill, b.advance, b.balance, b.expense, b.status, b.isAttached ? 'Yes' : 'No', b.commission, b.notes
+    ].map(esc).join(','));
+
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'OM-Fleet-Backup-' + getDateOffset(0) + '.csv';
+    a.click();
+  }
+
+  // --- DOCUMENT & SERVICING ALERTS ---
+  function renderDocAlerts() {
+    const box = document.getElementById('docAlertBanner');
+    if (!isAdmin) { box.classList.add('hidden'); return; }
+    const alerts = [], now = new Date();
+    appData.fleet.forEach(v => {
+      [['इंश्योरेंस', v.insuranceExp], ['PUC', v.pucExp], ['परमिट', v.permitExp]].forEach(([label, dt]) => {
+        if (!dt) return;
+        const diff = Math.ceil((new Date(dt) - now) / (1000 * 60 * 60 * 24));
+        if (diff <= 15) alerts.push(`⚠️ <b>${v.name}</b> का ${label} ${diff < 0 ? 'एक्सपायर हो चुका है!' : diff + ' दिन में खत्म होगा (' + dt + ')'}`);
+      });
+      if (v.nextServiceKm > 0 && v.currentOdo > 0 && (v.nextServiceKm - v.currentOdo) <= 500) {
+        const left = v.nextServiceKm - v.currentOdo;
+        alerts.push(`🔧 <b>${v.name}</b> सर्विसिंग अलर्ट: ${left <= 0 ? 'सर्विसिंग ड्यू हो गई है!' : left + ' KM बाद सर्विसिंग है'}`);
+      }
+    });
+    if (alerts.length) { box.innerHTML = alerts.map(a => `<div>${a}</div>`).join(''); box.classList.remove('hidden'); }
+    else box.classList.add('hidden');
+  }
+
+  // --- ADMIN LOCK ---
+  function handleLockClick() {
+    if (isAdmin) {
+      if (!confirm('मालिक मोड लॉक करें?')) return;
+      isAdmin = false; adminPin = ''; removeLocal('om_admin_pin');
+      updateAdminUI(); switchTab('list'); renderBookings(); renderDocAlerts(); renderTodayTomorrow();
+    } else {
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinModal').style.display = 'flex';
+      document.getElementById('pinInput').focus();
+    }
+  }
+
+  async function submitPin() {
+    const entered = document.getElementById('pinInput').value.trim(); if (!entered) return;
+    showLoader(true, '🔐 PIN चेक हो रहा है...');
+    try {
+      const res = await apiPost({ action: 'verifyPin', pin: entered });
+      if (res.valid) {
+        isAdmin = true; adminPin = entered; saveLocal('om_admin_pin', entered);
+        closeModal('pinModal'); updateAdminUI(); renderDocAlerts(); renderTodayTomorrow(); renderBookings(); renderCalendar();
+      } else alert('❌ गलत PIN!');
+    } catch (e) { alert('एरर: ' + e.message); }
+    showLoader(false);
+  }
+
+  function updateAdminUI() {
+    const btn = document.getElementById('lockBtn'), els = document.querySelectorAll('.admin-only');
+    if (isAdmin) { btn.innerHTML = '🔓 मालिक मोड'; btn.classList.add('unlocked'); els.forEach(e => e.classList.remove('hidden')); }
+    else { btn.innerHTML = '🔒 मालिक लॉगिन'; btn.classList.remove('unlocked'); els.forEach(e => e.classList.add('hidden')); }
+  }
+
+  function switchTab(tab) {
+    ['tabList','tabCal','tabForm','tabReports','tabKhata','tabFleet'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    const map = { list:['tabList','tabBtnList'], cal:['tabCal','tabBtnCal'], form:['tabForm','tabBtnForm'], reports:['tabReports','tabBtnReports'], khata:['tabKhata','tabBtnKhata'], fleet:['tabFleet','tabBtnFleet'] };
+    document.getElementById(map[tab][0]).classList.remove('hidden');
+    document.getElementById(map[tab][1]).classList.add('active');
+    if (tab === 'cal') renderCalendar();
+    if (tab === 'khata') renderDriverKhata();
+    if (tab === 'reports') renderReports();
+  }
+
+  function filterPendingOnly() { document.getElementById('fStatus').value = 'Pending'; renderBookings(); }
+
+  function populateDropdowns() {
+    const fVeh = document.getElementById('fVehicle'), bVeh = document.getElementById('bVehicle'), flVeh = document.getElementById('flVehicle');
+    const bDrv = document.getElementById('bDriver'), lDrv = document.getElementById('lDriver');
+    fVeh.innerHTML = '<option value="">सभी गाड़ियां</option>';
+    bVeh.innerHTML = '<option value="">-- गाड़ी चुनें --</option>';
+    flVeh.innerHTML = '';
+    appData.fleet.forEach(v => {
+      fVeh.innerHTML += `<option value="${v.name}">${v.name}</option>`;
+      bVeh.innerHTML += `<option value="${v.name}">${v.name}${v.number ? ' (' + v.number + ')' : ''}</option>`;
+      flVeh.innerHTML += `<option value="${v.name}">${v.name}</option>`;
+    });
+    bDrv.innerHTML = '<option value="">-- ड्राइवर चुनें --</option>';
+    lDrv.innerHTML = '';
+    appData.drivers.forEach(d => {
+      bDrv.innerHTML += `<option value="${d.name}">${d.name} (${d.phone})</option>`;
+      lDrv.innerHTML += `<option value="${d.name}">${d.name}</option>`;
+    });
+  }
+
+  // --- BOOKINGS RENDER ---
+  function renderBookings() {
+    const search = document.getElementById('fSearch').value.toLowerCase();
+    const fVeh = document.getElementById('fVehicle').value;
+    const fStatus = document.getElementById('fStatus').value;
+
+    let rev = 0, bal = 0, prof = 0, cnt = 0, pend = 0;
+    appData.bookings.forEach(b => {
+      if (b.status === 'Pending') pend++;
+      else if (b.status !== 'Cancelled') {
+        cnt++; rev += b.totalBill; bal += b.balance;
+        prof += b.isAttached ? b.commission : (b.totalBill - b.expense);
+      }
+    });
+    document.getElementById('stCount').textContent = cnt;
+    document.getElementById('stRevenue').textContent = '₹' + rev.toLocaleString('en-IN');
+    document.getElementById('stBalance').textContent = '₹' + bal.toLocaleString('en-IN');
+    document.getElementById('stProfit').textContent = '₹' + prof.toLocaleString('en-IN');
+
+    const pBan = document.getElementById('pendingBanner');
+    if (isAdmin && pend > 0) {
+      document.getElementById('pendingBannerText').textContent = `🔔 ${pend} नई सेल्फ-बुकिंग कन्फर्मेशन के लिए पेंडिंग हैं!`;
+      pBan.classList.remove('hidden');
+    } else pBan.classList.add('hidden');
+
+    let list = appData.bookings.slice().sort((a, b) => {
+      if (a.status === 'Pending' && b.status !== 'Pending') return -1;
+      if (a.status !== 'Pending' && b.status === 'Pending') return 1;
+      return (a.startDate || '').localeCompare(b.startDate || '') || (a.pickupTime || '').localeCompare(b.pickupTime || '');
+    }).filter(b => {
+      if (!isAdmin && b.status === 'Pending') return false;
+      if (fVeh && b.vehicle !== fVeh) return false;
+      if (fStatus === 'DUES' && (b.balance <= 0 || b.status === 'Cancelled' || b.status === 'Pending')) return false;
+      if (fStatus === 'ACTIVE' && (b.status === 'Completed' || b.status === 'Cancelled')) return false;
+      if (fStatus && !['ACTIVE','DUES'].includes(fStatus) && b.status !== fStatus) return false;
+      if (search) {
+        const s = `${b.customerName} ${b.phone} ${b.pickupPoint} ${b.dropPoint} ${b.vehicle} ${b.driver} ${b.startDate}`.toLowerCase();
+        if (!s.includes(search)) return false;
+      }
+      return true;
+    });
+
+    const box = document.getElementById('bookingsContainer');
+    if (!list.length) { box.innerHTML = '<div class="card" style="text-align:center; color:var(--muted); padding:28px;">कोई बुकिंग नहीं मिली।</div>'; return; }
+
+    box.innerHTML = list.map(b => {
+      const dateTxt = b.endDate && b.endDate !== b.startDate ? `${b.startDate} से ${b.endDate}` : b.startDate;
+      const routeTxt = (b.pickupPoint && b.dropPoint) ? `${b.pickupPoint} ➔ ${b.dropPoint}` : (b.pickupPoint || b.dropPoint || '—');
+      const isPend = b.status === 'Pending';
+      const navUrl = b.mapsLink || (b.pickupPoint ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.pickupPoint)}` : '');
+
+      let actions = '';
+      if (isAdmin) {
+        actions = isPend ? `
+          <div class="btn-row">
+            <button class="btn btn-success" onclick="confirmPending('${b.id}')">✅ कन्फर्म करें</button>
+            <a class="btn btn-call" href="tel:${b.phone}">📞 कॉल</a>
+            <button class="btn btn-wa" onclick="sendWaCustomer('${b.id}')">📲 WA</button>
+            <button class="btn btn-danger" onclick="removeBooking('${b.id}')">🗑️</button>
+          </div>` : `
+          <div class="money-box">
+            <div><span>कुल बिल</span><b>₹${b.totalBill}</b></div>
+            <div><span>जमा</span><b style="color:var(--success)">₹${b.advance}</b></div>
+            <div><span>बकाया</span><b style="color:var(--danger)">₹${b.balance}</b></div>
+          </div>
+          ${b.paymentLog ? `<div style="font-size:11px; color:#15803d; margin-bottom:4px;">💳 पेमेंट लॉग: ${b.paymentLog}</div>` : ''}
+          <div class="btn-row">
+            <button class="btn btn-edit" onclick="editBooking('${b.id}')">✏️ एडिट</button>
+            ${b.balance > 0 ? `<button class="btn btn-success" onclick="openPayModal('${b.id}')">💰 +पेमेंट</button>` : ''}
+            <button class="btn btn-png" onclick="openPngReceipt('${b.id}')">🖼️ PNG</button>
+            <button class="btn btn-qr" onclick="openQrModal('${b.id}')">📱 QR</button>
+            <button class="btn btn-pdf" onclick="openInvoiceModal('${b.id}')">🖨️ PDF</button>
+            <button class="btn btn-edit" onclick="openCustomerPassbook('${b.phone}','${b.customerName.replace(/'/g,"\\'")}')">📒 पासबुक</button>
+            ${navUrl ? `<a class="btn btn-map" href="${navUrl}" target="_blank">🗺️ Maps</a>` : ''}
+            <button class="btn btn-wa" onclick="sendWaCustomer('${b.id}')">📲 ग्राहक WA</button>
+            <button class="btn btn-teal" onclick="sendWaDriver('${b.id}')">👨‍✈️ ड्राइवर WA</button>
+            <button class="btn btn-danger" onclick="removeBooking('${b.id}')">🗑️</button>
+          </div>`;
+      } else {
+        actions = `<div class="btn-row">
+          <a class="btn btn-call" href="tel:${b.phone}">📞 पार्टी को कॉल</a>
+          ${navUrl ? `<a class="btn btn-map" href="${navUrl}" target="_blank">🗺️ रास्ता देखें</a>` : ''}
+          <button class="btn btn-primary" onclick="openOdoModal('${b.id}')">🚦 ओडोमीटर डालें</button>
+        </div>`;
+      }
+
+      return `<div class="card ${isPend ? 'pending-card' : ''} ${b.isAttached ? 'attached-card' : ''}">
+        <div class="card-top">
+          <div>
+            <span class="badge b-date">📅 ${dateTxt}</span>
+            ${b.pickupTime ? `<span class="badge b-time">⏰ ${formatTime12Hr(b.pickupTime)}</span>` : ''}
+            <span class="badge b-car">🚘 ${b.vehicle}</span>
+            ${b.isAttached ? `<span class="badge b-att">🤝 अटैच्ड</span>` : ''}
+          </div>
+          <span class="status-pill st-${b.status}">${isPend ? '⏳ Pending' : b.status}</span>
+        </div>
+        <div class="info-row"><span>👤 <strong>${b.customerName}</strong> (${b.phone})</span></div>
+        <div class="info-row"><span>📍 <strong>${routeTxt}</strong></span></div>
+        <div class="info-row"><span>👨‍✈️ ${b.driver || 'तय नहीं'}</span><span>⛽ ${b.fuelType}</span></div>
+        ${b.isAttached && isAdmin ? `<div class="att-box"><span>🤝 मालिक: <b>${b.partnerName || '—'}</b></span><span>देना है: <b>₹${b.partnerPayout}</b></span><span style="color:var(--purple)">कमीशन: <b>₹${b.commission}</b></span></div>` : ''}
+        ${!isPend ? `<div class="odo-box"><span>🚦 Start: <b>${b.startOdo !== '' ? b.startOdo + ' km' : '—'}</b></span><span>🏁 End: <b>${b.endOdo !== '' ? b.endOdo + ' km' : '—'}</b></span><span>📏 कुल: <b style="color:var(--primary)">${b.totalKm} KM</b></span></div>` : ''}
+        ${b.notes ? `<div style="font-size:12px; color:var(--muted);">📝 ${b.notes}</div>` : ''}
+        ${actions}
+      </div>`;
+    }).join('');
+  }
+
+  // --- PART PAYMENT & DRIVER ODO ---
+  function openPayModal(id) {
+    const b = appData.bookings.find(x => x.id === id); if (!b) return;
+    document.getElementById('payBookId').value = id;
+    document.getElementById('payModalInfo').textContent = `${b.customerName} (${b.vehicle}) — बकाया: ₹${b.balance}`;
+    document.getElementById('payAmount').value = b.balance;
+    document.getElementById('payModal').style.display = 'flex';
+  }
+  async function submitPartPayment() {
+    const id = document.getElementById('payBookId').value, amount = Number(document.getElementById('payAmount').value) || 0, mode = document.getElementById('payMode').value;
+    if (amount <= 0) return alert('सही राशि डालें।');
+    showLoader(true);
+    const res = await apiPost({ action: 'addPayment', pin: adminPin, data: { id, amount, mode } });
+    showLoader(false); alert(res.message);
+    if (res.success) { closeModal('payModal'); loadData(); }
+  }
+
+  function openOdoModal(id) {
+    const b = appData.bookings.find(x => x.id === id); if (!b) return;
+    document.getElementById('odoBookId').value = id;
+    document.getElementById('odoModalInfo').textContent = `${b.vehicle} — ${b.customerName} (${b.startDate})`;
+    document.getElementById('odoStartIn').value = b.startOdo; document.getElementById('odoEndIn').value = b.endOdo;
+    document.getElementById('odoModal').style.display = 'flex';
+  }
+  async function submitDriverOdo() {
+    const id = document.getElementById('odoBookId').value, startOdo = document.getElementById('odoStartIn').value, endOdo = document.getElementById('odoEndIn').value;
+    showLoader(true);
+    const res = await apiPost({ action: 'driverUpdateOdo', data: { id, startOdo, endOdo } });
+    showLoader(false); alert(res.message);
+    if (res.success) { closeModal('odoModal'); loadData(); }
+  }
+
+  // --- PNG RECEIPT ---
+  function openPngReceipt(id) {
+    const b = appData.bookings.find(x => x.id === id); if (!b) return;
+    activePngId = b.id;
+    const canvas = document.getElementById('receiptCanvas');
+    canvas.width = 720; canvas.height = 860;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 720, 860);
+    ctx.fillStyle = '#1e3a8a'; ctx.fillRect(0, 0, 720, 145);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 38px sans-serif'; ctx.fillText('OM Fleet Services', 40, 68);
+    ctx.font = '22px sans-serif'; ctx.fillStyle = '#dbeafe'; ctx.fillText('Car Rental & Lagan Booking  |  +91 7985382899', 40, 110);
+    ctx.fillStyle = '#f1f5f9'; ctx.fillRect(36, 170, 648, 54);
+    ctx.fillStyle = '#1e3a8a'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('BOOKING RECEIPT: ' + b.id, 55, 205);
+    ctx.fillStyle = '#475569'; ctx.font = 'bold 20px sans-serif'; ctx.fillText(b.status.toUpperCase(), 540, 205);
+
+    const route = (b.pickupPoint && b.dropPoint) ? `${b.pickupPoint} -> ${b.dropPoint}` : (b.pickupPoint || b.dropPoint || '-');
+    const rows = [
+      ['Customer Name', b.customerName + ' (' + b.phone + ')'],
+      ['Travel Date', b.startDate + (b.endDate !== b.startDate ? ' to ' + b.endDate : '')],
+      ['Pickup Time', b.pickupTime ? formatTime12Hr(b.pickupTime) : '-'],
+      ['Vehicle', b.vehicle + '  (' + b.fuelType + ')'],
+      ['Route', route],
+      ['Odometer', (b.startOdo !== '' ? b.startOdo : '-') + ' km to ' + (b.endOdo !== '' ? b.endOdo : '-') + ' km (' + b.totalKm + ' km)']
+    ];
+    let y = 270;
+    rows.forEach(([k, v]) => {
+      ctx.fillStyle = '#64748b'; ctx.font = '20px sans-serif'; ctx.fillText(k + ':', 45, y);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 22px sans-serif'; ctx.fillText(String(v).slice(0, 42), 230, y);
+      ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(40, y + 16); ctx.lineTo(680, y + 16); ctx.stroke();
+      y += 52;
+    });
+    y += 16;
+    ctx.fillStyle = '#f0fdf4'; ctx.fillRect(40, y, 640, 165);
+    ctx.strokeStyle = '#86efac'; ctx.lineWidth = 2; ctx.strokeRect(40, y, 640, 165);
+    ctx.fillStyle = '#0f172a'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('Total Bill (कुल किराया):', 65, y + 48); ctx.fillText('Rs. ' + b.totalBill, 510, y + 48);
+    ctx.fillStyle = '#15803d'; ctx.fillText('Advance Paid (जमा):', 65, y + 96); ctx.fillText('Rs. ' + b.advance, 510, y + 96);
+    ctx.fillStyle = '#dc2626'; ctx.font = 'bold 28px sans-serif'; ctx.fillText('Balance Due (बकाया):', 65, y + 146); ctx.fillText('Rs. ' + b.balance, 510, y + 146);
+    ctx.fillStyle = '#475569'; ctx.font = '20px sans-serif'; ctx.fillText('Thank you for choosing OM Fleet Services! Safe Journey.', 105, 815);
+    document.getElementById('pngModal').style.display = 'flex';
+  }
+  function downloadPngReceipt() {
+    const a = document.createElement('a'); a.download = 'OM-Fleet-' + activePngId + '.png';
+    a.href = document.getElementById('receiptCanvas').toDataURL('image/png'); a.click();
+  }
+  function sharePngReceipt() {
+    document.getElementById('receiptCanvas').toBlob(async blob => {
+      const file = new File([blob], 'OM-Fleet-' + activePngId + '.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'OM Fleet Receipt' }); return; } catch(e) {}
+      }
+      downloadPngReceipt();
+      alert('इमेज डाउनलोड हो गई है — अब WhatsApp पर भेज सकते हैं।');
+    });
+  }
+
+  // --- BOOKING FORM ---
+  function toggleAttachedFields() {
+    const isAtt = document.getElementById('bIsAttached').checked;
+    document.getElementById('attachedFields').classList.toggle('hidden', !isAtt);
+    document.getElementById('calcCommRow').classList.toggle('hidden', !isAtt);
+    calculateBill(); checkAvailability();
+  }
+  function openNewBooking() {
+    document.getElementById('formTitle').textContent = '➕ नई बुकिंग जोड़ें';
+    const today = getDateOffset(0);
+    document.getElementById('bId').value = ''; document.getElementById('bPaymentLog').value = '';
+    document.getElementById('bStartDate').value = today; document.getElementById('bEndDate').value = today;
+    document.getElementById('bPickupTime').value = '09:00';
+    ['bVehicle','bDriver','bCustomer','bPhone','bPickup','bDrop','bMaps','bStartOdo','bEndOdo','bNotes','bPartnerName'].forEach(i => document.getElementById(i).value = '');
+    ['bBasePrice','bIncKm','bPerKm','bExtraCharges','bAdvance','bExpense','bPartnerPayout'].forEach(i => document.getElementById(i).value = 0);
+    document.getElementById('bPricingType').value = 'Fixed + Extra KM'; document.getElementById('bFuelType').value = 'With Diesel';
+    document.getElementById('bStatus').value = 'Booked'; document.getElementById('bIsAttached').checked = false;
+    document.getElementById('doubleBookAlert').style.display = 'none';
+    document.getElementById('oldDuesAlert').style.display = 'none';
+    toggleAttachedFields(); switchTab('form');
+  }
+  function editBooking(id) {
+    const b = appData.bookings.find(x => x.id === id); if (!b) return;
+    document.getElementById('formTitle').textContent = '✏️ बुकिंग एडिट (' + b.id + ')';
+    document.getElementById('bId').value = b.id; document.getElementById('bPaymentLog').value = b.paymentLog || '';
+    document.getElementById('bStartDate').value = b.startDate; document.getElementById('bEndDate').value = b.endDate;
+    document.getElementById('bPickupTime').value = b.pickupTime || ''; document.getElementById('bVehicle').value = b.vehicle;
+    document.getElementById('bDriver').value = b.driver; document.getElementById('bCustomer').value = b.customerName;
+    document.getElementById('bPhone').value = b.phone; document.getElementById('bPickup').value = b.pickupPoint;
+    document.getElementById('bDrop').value = b.dropPoint; document.getElementById('bMaps').value = b.mapsLink || '';
+    document.getElementById('bPricingType').value = b.pricingType; document.getElementById('bFuelType').value = b.fuelType;
+    document.getElementById('bBasePrice').value = b.basePrice; document.getElementById('bIncKm').value = b.includedKm;
+    document.getElementById('bPerKm').value = b.perKmRate; document.getElementById('bExtraCharges').value = b.extraCharges;
+    document.getElementById('bStartOdo').value = b.startOdo; document.getElementById('bEndOdo').value = b.endOdo;
+    document.getElementById('bAdvance').value = b.advance; document.getElementById('bExpense').value = b.expense;
+    document.getElementById('bStatus').value = b.status; document.getElementById('bNotes').value = b.notes;
+    document.getElementById('bIsAttached').checked = !!b.isAttached;
+    document.getElementById('bPartnerName').value = b.partnerName || ''; document.getElementById('bPartnerPayout').value = b.partnerPayout || 0;
+    document.getElementById('oldDuesAlert').style.display = 'none';
+    toggleAttachedFields(); switchTab('form');
+  }
+  function confirmPending(id) { editBooking(id); document.getElementById('bStatus').value = 'Booked'; document.getElementById('formTitle').textContent = '✅ सेल्फ-बुकिंग कन्फर्म (' + id + ')'; }
+  function onVehicleSelect() {
+    const vName = document.getElementById('bVehicle').value;
+    if (!document.getElementById('bId').value && vName) {
+      const v = appData.fleet.find(x => x.name === vName);
+      if (v) { document.getElementById('bBasePrice').value = v.basePrice; document.getElementById('bIncKm').value = v.includedKm; document.getElementById('bPerKm').value = v.perKm; calculateBill(); }
+    }
+    checkAvailability();
+  }
+  function checkAvailability() {
+    const sDate = document.getElementById('bStartDate').value, eDate = document.getElementById('bEndDate').value || sDate;
+    const veh = document.getElementById('bVehicle').value, curId = document.getElementById('bId').value;
+    const isAtt = document.getElementById('bIsAttached').checked, box = document.getElementById('doubleBookAlert');
+    if (!sDate || !veh || isAtt) { box.style.display = 'none'; return; }
+    const conflict = appData.bookings.find(b => b.id !== curId && !b.isAttached && b.status !== 'Cancelled' && b.status !== 'Pending' && b.vehicle === veh && sDate <= (b.endDate || b.startDate) && eDate >= b.startDate);
+    if (conflict) { box.innerHTML = `⚠️ सावधान! <b>${veh}</b> पहले से <b>${conflict.startDate}</b> को <b>${conflict.customerName}</b> के लिए बुक है!`; box.style.display = 'block'; }
+    else box.style.display = 'none';
+  }
+  function calculateBill() {
+    const type = document.getElementById('bPricingType').value;
+    const baseP = Number(document.getElementById('bBasePrice').value) || 0, incKm = Number(document.getElementById('bIncKm').value) || 0;
+    const perKm = Number(document.getElementById('bPerKm').value) || 0, extCh = Number(document.getElementById('bExtraCharges').value) || 0;
+    const adv = Number(document.getElementById('bAdvance').value) || 0;
+    const sOdoR = document.getElementById('bStartOdo').value, eOdoR = document.getElementById('bEndOdo').value;
+
+    document.getElementById('wrapBasePrice').style.display = type === 'Per KM Only' ? 'none' : 'block';
+    document.getElementById('wrapIncKm').style.display = type === 'Fixed + Extra KM' ? 'block' : 'none';
+    document.getElementById('wrapPerKm').style.display = type === 'Fixed Package' ? 'none' : 'block';
+
+    const totalKm = (sOdoR !== '' && eOdoR !== '' && Number(eOdoR) >= Number(sOdoR)) ? (Number(eOdoR) - Number(sOdoR)) : 0;
+    let extraKm = 0, totalBill = 0;
+    if (type === 'Fixed + Extra KM') { extraKm = Math.max(0, totalKm - incKm); totalBill = baseP + extraKm * perKm + extCh; }
+    else if (type === 'Fixed Package') totalBill = baseP + extCh;
+    else totalBill = totalKm * perKm + extCh;
+
+    const balance = totalBill - adv, partnerPay = Number(document.getElementById('bPartnerPayout').value) || 0;
+    document.getElementById('calcTotalKm').textContent = totalKm + ' KM';
+    document.getElementById('calcExtraKm').textContent = extraKm + ' KM';
+    document.getElementById('calcTotalBill').textContent = '₹' + totalBill;
+    document.getElementById('calcBalance').textContent = '₹' + balance;
+    document.getElementById('calcComm').textContent = '₹' + (totalBill - partnerPay);
+    return { totalKm, totalBill, balance };
+  }
+  async function submitBooking() {
+    const startDate = document.getElementById('bStartDate').value, vehicle = document.getElementById('bVehicle').value, customerName = document.getElementById('bCustomer').value.trim();
+    if (!startDate || !vehicle || !customerName) return alert('तारीख, गाड़ी और पार्टी का नाम भरें।');
+    const calc = calculateBill();
+    const data = {
+      id: document.getElementById('bId').value, startDate, endDate: document.getElementById('bEndDate').value || startDate,
+      pickupTime: document.getElementById('bPickupTime').value, customerName,
+      phone: document.getElementById('bPhone').value.trim(), pickupPoint: document.getElementById('bPickup').value.trim(),
+      dropPoint: document.getElementById('bDrop').value.trim(), mapsLink: document.getElementById('bMaps').value.trim(),
+      vehicle, driver: document.getElementById('bDriver').value, fuelType: document.getElementById('bFuelType').value,
+      pricingType: document.getElementById('bPricingType').value, basePrice: Number(document.getElementById('bBasePrice').value) || 0,
+      includedKm: Number(document.getElementById('bIncKm').value) || 0, perKmRate: Number(document.getElementById('bPerKm').value) || 0,
+      startOdo: document.getElementById('bStartOdo').value, endOdo: document.getElementById('bEndOdo').value,
+      totalKm: calc.totalKm, extraCharges: Number(document.getElementById('bExtraCharges').value) || 0,
+      totalBill: calc.totalBill, advance: Number(document.getElementById('bAdvance').value) || 0,
+      balance: calc.balance, expense: Number(document.getElementById('bExpense').value) || 0,
+      status: document.getElementById('bStatus').value, notes: document.getElementById('bNotes').value.trim(),
+      isAttached: document.getElementById('bIsAttached').checked, partnerName: document.getElementById('bPartnerName').value.trim(),
+      partnerPayout: Number(document.getElementById('bPartnerPayout').value) || 0, paymentLog: document.getElementById('bPaymentLog').value
+    };
+    showLoader(true, '💾 सेव हो रहा है...');
+    const res = await apiPost({ action: 'saveBooking', pin: adminPin, data });
+    showLoader(false); alert(res.message);
+    if (res.success) { switchTab('list'); loadData(); }
+  }
+  async function removeBooking(id) {
+    if (!confirm('इस बुकिंग को डिलीट करें?')) return;
+    showLoader(true);
+    const res = await apiPost({ action: 'deleteBooking', pin: adminPin, id });
+    showLoader(false); if (res.success) loadData(); else alert(res.message);
+  }
+
+  // --- DRIVER KHATA ---
+  function renderDriverKhata() {
+    const map = {};
+    appData.drivers.forEach(d => map[d.name] = { bhatta: 0, paid: 0, trips: 0 });
+    appData.bookings.forEach(b => {
+      if (b.driver && b.status !== 'Cancelled' && b.status !== 'Pending') {
+        if (!map[b.driver]) map[b.driver] = { bhatta: 0, paid: 0, trips: 0 };
+        map[b.driver].trips++;
+      }
+    });
+    appData.ledger.forEach(l => {
+      if (!map[l.driverName]) map[l.driverName] = { bhatta: 0, paid: 0, trips: 0 };
+      if (l.type === 'Bhatta') map[l.driverName].bhatta += l.amount; else map[l.driverName].paid += l.amount;
+    });
+    document.getElementById('driverSummaryList').innerHTML = Object.keys(map).map(name => {
+      const m = map[name], due = m.bhatta - m.paid;
+      return `<div class="list-item"><div><strong>👨‍✈️ ${name}</strong> (${m.trips} ट्रिप)<br><span style="font-size:11.5px; color:var(--muted);">भत्ता: ₹${m.bhatta} | जमा: ₹${m.paid}</span></div><div style="text-align:right;"><span style="font-size:11px; color:var(--muted);">बाकी</span><br><b style="color:${due > 0 ? 'var(--danger)' : 'var(--success)'}; font-size:15px;">₹${due}</b></div></div>`;
+    }).join('') || '<div style="color:var(--muted); font-size:13px;">कोई ड्राइवर नहीं।</div>';
+
+    document.getElementById('ledgerHistoryList').innerHTML = appData.ledger.slice().reverse().map(l => `
+      <div class="list-item"><div><strong>${l.driverName}</strong> — <span style="color:${l.type === 'Bhatta' ? 'var(--primary)' : 'var(--success)'}; font-weight:700;">${l.type === 'Bhatta' ? '+₹' + l.amount + ' (भत्ता)' : '-₹' + l.amount + ' (पेमेंट)'}</span><br><span style="font-size:11px; color:var(--muted);">📅 ${l.date} ${l.note ? '• ' + l.note : ''}</span></div><button class="btn btn-danger" onclick="removeLedger('${l.id}')">🗑️</button></div>`).join('') || '<div style="color:var(--muted); font-size:13px;">कोई एंट्री नहीं।</div>';
+  }
+  async function addLedgerEntry() {
+    const data = { date: document.getElementById('lDate').value, driverName: document.getElementById('lDriver').value, type: document.getElementById('lType').value, amount: Number(document.getElementById('lAmount').value) || 0, note: document.getElementById('lNote').value.trim() };
+    if (!data.driverName || data.amount <= 0) return alert('ड्राइवर और सही राशि डालें।');
+    showLoader(true);
+    const res = await apiPost({ action: 'saveLedger', pin: adminPin, data });
+    showLoader(false); alert(res.message);
+    if (res.success) { document.getElementById('lAmount').value = ''; document.getElementById('lNote').value = ''; loadData(); }
+  }
+  async function removeLedger(id) {
+    if (!confirm('यह एंट्री हटाएं?')) return;
+    showLoader(true);
+    const res = await apiPost({ action: 'deleteLedger', pin: adminPin, id });
+    showLoader(false); if (res.success) loadData();
+  }
+
+  // --- CALENDAR ---
+  function changeMonth(d) { calMonth += d; if (calMonth < 0) { calMonth = 11; calYear--; } if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
+  function getBookingsOnDate(dt) { return appData.bookings.filter(b => !b.isAttached && b.status !== 'Cancelled' && b.status !== 'Pending' && dt >= b.startDate && dt <= (b.endDate || b.startDate)); }
+  function renderCalendar() {
+    document.getElementById('calMonthTitle').textContent = MONTHS_HI[calMonth] + ' ' + calYear;
+    const first = new Date(calYear, calMonth, 1).getDay(), days = new Date(calYear, calMonth + 1, 0).getDate();
+    const today = getDateOffset(0), total = appData.fleet.length || 1;
+    let html = '';
+    for (let i = 0; i < first; i++) html += '<div class="cal-cell empty"></div>';
+    for (let d = 1; d <= days; d++) {
+      const dt = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const c = getBookingsOnDate(dt).length;
+      const badge = c > 0 ? `<span class="cal-badge ${c >= total ? 'cb-full' : 'cb-part'}">${c}/${total}</span>` : `<span class="cal-badge cb-free">खाली</span>`;
+      html += `<div class="cal-cell ${dt === today ? 'today' : ''} ${dt === selectedCalDate ? 'selected' : ''}" onclick="selectCalDate('${dt}')"><span class="cal-num">${d}</span>${badge}</div>`;
+    }
+    document.getElementById('calGrid').innerHTML = html;
+    selectCalDate(selectedCalDate, true);
+  }
+  function selectCalDate(dt, skip) {
+    selectedCalDate = dt; if (!skip) renderCalendar();
+    document.getElementById('calSelDateTitle').textContent = '📅 ' + dt + ' का स्टेटस';
+    const dayB = getBookingsOnDate(dt), busy = dayB.map(b => b.vehicle);
+    const avail = appData.fleet.filter(v => !busy.includes(v.name));
+    document.getElementById('calAvailCars').innerHTML = '<div style="font-size:12px; font-weight:700; color:var(--success); margin-bottom:4px;">✅ खाली गाड़ियां:</div>' +
+      (avail.length ? avail.map(v => `<span class="avail-chip">🚘 ${v.name} ${isAdmin ? `<button class="btn btn-primary" style="padding:2px 6px; font-size:11px;" onclick="quickBook('${dt}','${v.name}')">+ बुक</button>` : ''}</span>`).join('') : '<span style="font-size:12px; color:var(--danger);">कोई गाड़ी खाली नहीं।</span>');
+    document.getElementById('calBookedList').innerHTML = '<div style="font-size:12px; font-weight:700; color:var(--danger); margin:10px 0 6px;">🔴 बुक गाड़ियां:</div>' +
+      (dayB.length ? dayB.map(b => `<div class="list-item" style="background:#f8fafc; border-radius:8px; margin-bottom:5px;"><div><b>🚘 ${b.vehicle}</b> ${b.pickupTime ? '⏰ ' + formatTime12Hr(b.pickupTime) : ''} — ${b.customerName}</div>${isAdmin ? `<button class="btn btn-edit" onclick="editBooking('${b.id}')">एडिट</button>` : ''}</div>`).join('') : '<span style="font-size:12px; color:var(--muted);">कोई बुकिंग नहीं।</span>');
+  }
+  function quickBook(dt, veh) { openNewBooking(); document.getElementById('bStartDate').value = dt; document.getElementById('bEndDate').value = dt; document.getElementById('bVehicle').value = veh; onVehicleSelect(); }
+
+  // --- QR, INVOICE, WHATSAPP, LINKS ---
+  function buildModeUrl(m) { return window.location.origin + window.location.pathname + '?mode=' + m; }
+  function copyCustomLink(m) {
+    const url = buildModeUrl(m);
+    navigator.clipboard ? navigator.clipboard.writeText(url).then(() => alert('✅ लिंक कॉपी हो गया:\n' + url)) : prompt('कॉपी करें:', url);
+  }
+  function openShopQrPoster() {
+    const url = buildModeUrl('book');
+    const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=' + encodeURIComponent(url);
+    document.getElementById('invoicePrintArea').innerHTML = `<div style="text-align:center; padding:18px; border:3px solid var(--primary); border-radius:14px;">
+      <div style="background:var(--primary); color:white; padding:12px; border-radius:10px; margin-bottom:14px;"><h1>🚘 OM Fleet Services</h1><div>ऑनलाइन कार बुकिंग व लाइव भाड़ा कैलकुलेटर</div></div>
+      <h2 style="margin-bottom:8px;">📱 कार बुक करने के लिए QR स्कैन करें</h2>
+      <div style="display:inline-block; padding:12px; border:2px dashed var(--primary); border-radius:12px; margin:10px 0;"><img src="${qr}" width="240" height="240"></div>
+      <div style="font-weight:700; color:var(--primary); margin:8px 0;">${appData.fleet.map(v => v.name).join(' • ')}</div>
+      <div style="background:#f1f5f9; padding:10px; border-radius:8px; font-weight:700;">📞 संपर्क: +91 7985382899</div>
+    </div>`;
+    document.getElementById('invoiceModal').style.display = 'flex';
+  }
+  function openQrModal(id) {
+    if (!appData.upiId) { alert('पहले UPI ID सेव करें!'); switchTab('fleet'); return; }
+    const b = appData.bookings.find(x => x.id === id); if (!b) return;
+    activeQrBooking = b;
+    document.getElementById('qrCustInfo').textContent = `${b.customerName} (${b.vehicle})`;
+    document.getElementById('qrAmountInput').value = b.balance > 0 ? b.balance : b.totalBill;
+    document.getElementById('qrUpiText').textContent = 'UPI ID: ' + appData.upiId;
+    refreshQrImage();
+    document.getElementById('qrModal').style.display = 'flex';
+  }
+  function refreshQrImage() {
+    const amt = Number(document.getElementById('qrAmountInput').value) || 0;
+    const upi = `upi://pay?pa=${encodeURIComponent(appData.upiId)}&pn=OM%20Fleet%20Services&am=${amt}&cu=INR&tn=${encodeURIComponent(activeQrBooking.id)}`;
+    document.getElementById('qrImgWrap').innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upi)}" style="border:1px solid #cbd5e1; border-radius:10px; padding:6px;">`;
+  }
+  function openInvoiceModal(id) {
+    const b = appData.bookings.find(x => x.id === id); if (!b) return;
+    const route = (b.pickupPoint && b.dropPoint) ? `${b.pickupPoint} ➔ ${b.dropPoint}` : (b.pickupPoint || b.dropPoint || '—');
+    const extraKm = b.pricingType === 'Fixed + Extra KM' ? Math.max(0, b.totalKm - b.includedKm) : 0;
+    let rows = b.pricingType === 'Fixed + Extra KM'
+      ? `<tr><td>फिक्स किराया (${b.includedKm} KM)</td><td class="inv-right">₹${b.basePrice}</td></tr>` + (extraKm > 0 ? `<tr><td>एक्स्ट्रा (${extraKm} KM × ₹${b.perKmRate})</td><td class="inv-right">₹${extraKm * b.perKmRate}</td></tr>` : '')
+      : (b.pricingType === 'Fixed Package' ? `<tr><td>फिक्स पैकेज</td><td class="inv-right">₹${b.basePrice}</td></tr>` : `<tr><td>कुल दूरी (${b.totalKm} KM × ₹${b.perKmRate})</td><td class="inv-right">₹${b.totalKm * b.perKmRate}</td></tr>`);
+    if (b.extraCharges > 0) rows += `<tr><td>टोल / अन्य चार्ज</td><td class="inv-right">₹${b.extraCharges}</td></tr>`;
+    document.getElementById('invoicePrintArea').innerHTML = `
+      <div class="inv-head"><div><h2 style="color:var(--primary)">🚘 OM Fleet Services</h2><div style="font-size:12px;">📞 +91 7985382899</div></div><div style="text-align:right; font-size:12px;"><b>बिल:</b> ${b.id}<br><b>तारीख:</b> ${b.startDate} ${b.pickupTime ? '| ' + formatTime12Hr(b.pickupTime) : ''}</div></div>
+      <div style="font-size:12.5px; margin-bottom:10px;"><b>ग्राहक:</b> ${b.customerName} (${b.phone}) | <b>गाड़ी:</b> ${b.vehicle}<br><b>रूट:</b> ${route} | <b>ओडोमीटर:</b> ${b.startOdo || '—'} से ${b.endOdo || '—'} (${b.totalKm} KM)</div>
+      <table class="inv-table"><thead><tr><th>विवरण</th><th class="inv-right">राशि</th></tr></thead><tbody>${rows}
+      <tr style="font-weight:700;"><td>कुल बिल</td><td class="inv-right">₹${b.totalBill}</td></tr>
+      <tr><td>जमा / एडवांस</td><td class="inv-right" style="color:var(--success)">- ₹${b.advance}</td></tr>
+      <tr style="font-weight:700; color:var(--danger);"><td>बाकी बकाया</td><td class="inv-right">₹${b.balance}</td></tr></tbody></table>`;
+    document.getElementById('invoiceModal').style.display = 'flex';
+  }
+  function sendWaCustomer(id) {
+    const b = appData.bookings.find(x => x.id === id); if (!b) return;
+    let ph = b.phone.replace(/\D/g, ''); if (ph.length === 10) ph = '91' + ph;
+    const route = (b.pickupPoint && b.dropPoint) ? `${b.pickupPoint} ➔ ${b.dropPoint}` : (b.pickupPoint || b.dropPoint || '');
+    const msg = `*🚘 OM Fleet Services*\n📞 +91 7985382899\n----------------\n👤 ${b.customerName}\n📅 ${b.startDate} ${b.pickupTime ? '⏰ ' + formatTime12Hr(b.pickupTime) : ''}\n🚗 ${b.vehicle} (${b.fuelType})\n📍 ${route}\n💰 कुल बिल: ₹${b.totalBill}\n✅ जमा: ₹${b.advance}\n🔴 बकाया: ₹${b.balance}\nधन्यवाद! 🙏`;
+    window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+  function sendWaDriver(id) {
+    const b = appData.bookings.find(x => x.id === id); if (!b) return;
+    const d = appData.drivers.find(x => x.name === b.driver);
+    let ph = d ? d.phone.replace(/\D/g, '') : ''; if (ph.length === 10) ph = '91' + ph;
+    const route = (b.pickupPoint && b.dropPoint) ? `${b.pickupPoint} ➔ ${b.dropPoint}` : (b.pickupPoint || b.dropPoint || '');
+    const mapLine = b.mapsLink ? `\n🗺️ लोकेशन: ${b.mapsLink}` : '';
+    const msg = `*🚘 ड्यूटी - OM Fleet*\n📅 ${b.startDate} ${b.pickupTime ? '⏰ ' + formatTime12Hr(b.pickupTime) : ''}\n🚗 ${b.vehicle}\n👤 ${b.customerName} (${b.phone})\n📍 ${route}${mapLine}\n⛽ ${b.fuelType}`;
+    window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  // --- FLEET, DRIVERS, SETTINGS ---
+  function renderFleetAndDrivers() {
+    document.getElementById('fleetList').innerHTML = appData.fleet.map(v => `
+      <div class="list-item">
+        <div><strong>🚘 ${v.name}</strong> (${v.number || '—'})<br><span style="font-size:11px; color:var(--muted);">₹${v.basePrice} (${v.includedKm}km) + ₹${v.perKm}/km | Odo: ${v.currentOdo}/${v.nextServiceKm} km</span><br><span style="font-size:11px; color:#475569;">Ins: ${v.insuranceExp || '—'} | PUC: ${v.pucExp || '—'} | Permit: ${v.permitExp || '—'}</span></div>
+        <div style="display:flex; gap:5px;"><button class="btn btn-edit" onclick="fillVehicleEdit('${v.name}')">✏️</button><button class="btn btn-danger" onclick="removeVehicle('${v.name}')">🗑️</button></div>
+      </div>`).join('');
+    document.getElementById('driverList').innerHTML = appData.drivers.map(d => `
+      <div class="list-item"><div><strong>👨‍✈️ ${d.name}</strong> — 📞 ${d.phone}</div><button class="btn btn-danger" onclick="removeDriver('${d.name}')">हटाएं</button></div>`).join('');
+  }
+  function fillVehicleEdit(name) {
+    const v = appData.fleet.find(x => x.name === name); if (!v) return;
+    document.getElementById('vName').value = v.name; document.getElementById('vNum').value = v.number;
+    document.getElementById('vBase').value = v.basePrice; document.getElementById('vIncKm').value = v.includedKm;
+    document.getElementById('vPerKm').value = v.perKm; document.getElementById('vIns').value = v.insuranceExp;
+    document.getElementById('vPuc').value = v.pucExp; document.getElementById('vPermit').value = v.permitExp;
+    document.getElementById('vCurOdo').value = v.currentOdo; document.getElementById('vNextSrv').value = v.nextServiceKm;
+  }
+  async function addVehicle() {
+    const data = {
+      name: document.getElementById('vName').value.trim(), number: document.getElementById('vNum').value.trim(),
+      basePrice: document.getElementById('vBase').value, includedKm: document.getElementById('vIncKm').value,
+      perKm: document.getElementById('vPerKm').value, insuranceExp: document.getElementById('vIns').value,
+      pucExp: document.getElementById('vPuc').value, permitExp: document.getElementById('vPermit').value,
+      currentOdo: document.getElementById('vCurOdo').value, nextServiceKm: document.getElementById('vNextSrv').value
+    };
+    if (!data.name) return alert('गाड़ी का नाम लिखें।');
+    showLoader(true);
+    const res = await apiPost({ action: 'saveVehicle', pin: adminPin, data });
+    showLoader(false); alert(res.message); if (res.success) loadData();
+  }
+  async function removeVehicle(name) {
+    if (!confirm(name + ' हटाएं?')) return;
+    showLoader(true);
+    const res = await apiPost({ action: 'deleteVehicle', pin: adminPin, name });
+    showLoader(false); if (res.success) loadData();
+  }
+  async function addDriver() {
+    const data = { name: document.getElementById('dName').value.trim(), phone: document.getElementById('dPhone').value.trim() };
+    if (!data.name) return alert('ड्राइवर का नाम लिखें।');
+    showLoader(true);
+    const res = await apiPost({ action: 'saveDriver', pin: adminPin, data });
+    showLoader(false); alert(res.message);
+    if (res.success) { document.getElementById('dName').value = ''; document.getElementById('dPhone').value = ''; loadData(); }
+  }
+  async function removeDriver(name) {
+    if (!confirm(name + ' हटाएं?')) return;
+    showLoader(true);
+    const res = await apiPost({ action: 'deleteDriver', pin: adminPin, name });
+    showLoader(false); if (res.success) loadData();
+  }
+  async function saveUpiSettings() {
+    const upiId = document.getElementById('setUpiId').value.trim();
+    if (!upiId.includes('@')) return alert('सही UPI ID डालें।');
+    showLoader(true);
+    const res = await apiPost({ action: 'updateUpiId', pin: adminPin, upiId });
+    showLoader(false); alert(res.message); if (res.success) appData.upiId = upiId;
+  }
+  async function changePin() {
+    const oldPin = document.getElementById('oldPin').value.trim(), newPin = document.getElementById('newPin').value.trim();
+    showLoader(true);
+    const res = await apiPost({ action: 'updatePin', oldPin, newPin });
+    showLoader(false); alert(res.message);
+    if (res.success) { adminPin = newPin; saveLocal('om_admin_pin', newPin); document.getElementById('oldPin').value = ''; document.getElementById('newPin').value = ''; }
+  }
+
+  initApp();
+</script>
+</body>
+</html>
