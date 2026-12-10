@@ -338,7 +338,6 @@
 
     <!-- TAB 1: BOOKINGS -->
     <div id="tabList">
-      <!-- Today & Tomorrow Reminder Box -->
       <div id="todayBanner" class="banner banner-today hidden"></div>
       <div id="docAlertBanner" class="banner banner-alert hidden admin-only"></div>
       <div id="pendingBanner" class="banner banner-pending hidden admin-only" onclick="filterPendingOnly()">
@@ -500,7 +499,6 @@
 
     <!-- TAB 4: REPORTS, DIESEL LOGBOOK & EXCEL BACKUP -->
     <div id="tabReports" class="hidden">
-      <!-- Car-wise Profit & Analytics -->
       <div class="form-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <h3 style="color:var(--primary); font-size:15px;">📊 गाड़ी-वाइज कमाई व मुनाफा रिपोर्ट</h3>
@@ -513,7 +511,6 @@
         <div class="report-table-wrap" id="carReportTable"></div>
       </div>
 
-      <!-- Diesel Logbook & Mileage Calculator -->
       <div class="form-card">
         <div class="form-section-title" style="margin-top:0;">⛽ डीजल लॉगबुक (Fuel Entry & Mileage)</div>
         <div class="form-grid">
@@ -705,10 +702,7 @@
 </div>
 
 <script>
-  // ==============================================================
-  // यहाँ अपना Google Apps Script का Web App URL (/exec) पेस्ट करें:
-  // ==============================================================
-  const API_URL = "https://script.google.com/macros/s/AKfycbziNUDf3L2HpuuCj8KI_pgLgIRW7qPfxDPIcg-JzxfH/dev";
+  const API_URL = "https://script.google.com/macros/s/AKfycbyN7XksEKzo_VSNwBxNrbv2Y9lBCBWbe5jWbiI1OOTzLrpp8cwYDyY_XGOUcrZUd2OK1w/exec";
   const OWNER_WA = "917985382899";
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -752,25 +746,26 @@
   }
 
   async function apiGet(action) {
-    const res = await fetch(API_URL + '?action=' + encodeURIComponent(action));
+    const res = await fetch(API_URL + '?action=' + encodeURIComponent(action) + '&_t=' + Date.now(), {
+      method: 'GET',
+      redirect: 'follow'
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     return await res.json();
   }
 
   async function apiPost(payload) {
     const res = await fetch(API_URL, {
       method: 'POST',
+      redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     return await res.json();
   }
 
   async function initApp() {
-    if (API_URL.includes('PASTE_YOUR_APPS_SCRIPT')) {
-      showLoader(false);
-      alert('कृपया index.html में API_URL की जगह अपना Google Apps Script लिंक पेस्ट करें!');
-      return;
-    }
     if (APP_MODE === 'customer') {
       document.getElementById('customerApp').classList.remove('hidden');
       loadCustomerView();
@@ -921,7 +916,6 @@
     showLoader(false);
   }
 
-  // --- FEATURE 5: TODAY & TOMORROW REMINDER BOX ---
   function renderTodayTomorrow() {
     const box = document.getElementById('todayBanner');
     const today = getDateOffset(0), tomorrow = getDateOffset(1);
@@ -949,7 +943,6 @@
     window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank');
   }
 
-  // --- FEATURE 3: REPEAT CUSTOMER AUTO-FILL & OLD DUES ALERT ---
   function populateCustomerDatalists() {
     const names = new Set(), phones = new Set();
     appData.bookings.forEach(b => {
@@ -993,12 +986,9 @@
     if (oldDue > 0) {
       box.innerHTML = `🔴 पुराना बकाया अलर्ट! इस ग्राहक का पिछली ${dueTrips} ट्रिप का कुल <b>₹${oldDue}</b> उधार बाकी है!`;
       box.style.display = 'block';
-    } else {
-      box.style.display = 'none';
-    }
+    } else box.style.display = 'none';
   }
 
-  // --- FEATURE 4: CUSTOMER PASSBOOK (STATEMENT) ---
   function openCustomerPassbook(phone, name) {
     const cleanPh = String(phone || '').replace(/\D/g, '');
     const list = appData.bookings.filter(b =>
@@ -1032,9 +1022,8 @@
     document.getElementById('invoiceModal').style.display = 'flex';
   }
 
-  // --- FEATURE 1 & 2: CAR-WISE REPORTS & DIESEL MILEAGE ---
   function renderReports() {
-    const mon = document.getElementById('repMonth').value; // YYYY-MM or ''
+    const mon = document.getElementById('repMonth').value;
     const carStats = {};
     appData.fleet.forEach(v => carStats[v.name] = { trips: 0, km: 0, rev: 0, exp: 0, fuelCost: 0, fuelLit: 0 });
     let attTrips = 0, attRev = 0, attComm = 0;
@@ -1046,24 +1035,19 @@
         attTrips++; attRev += b.totalBill; attComm += b.commission;
       } else {
         if (!carStats[b.vehicle]) carStats[b.vehicle] = { trips: 0, km: 0, rev: 0, exp: 0, fuelCost: 0, fuelLit: 0 };
-        carStats[b.vehicle].trips++;
-        carStats[b.vehicle].km += b.totalKm;
-        carStats[b.vehicle].rev += b.totalBill;
-        carStats[b.vehicle].exp += b.expense;
+        carStats[b.vehicle].trips++; carStats[b.vehicle].km += b.totalKm;
+        carStats[b.vehicle].rev += b.totalBill; carStats[b.vehicle].exp += b.expense;
       }
     });
 
     appData.fuelLogs.forEach(f => {
       if (mon && !f.date.startsWith(mon)) return;
       if (!carStats[f.vehicle]) carStats[f.vehicle] = { trips: 0, km: 0, rev: 0, exp: 0, fuelCost: 0, fuelLit: 0 };
-      carStats[f.vehicle].fuelCost += f.amount;
-      carStats[f.vehicle].fuelLit += f.liters;
+      carStats[f.vehicle].fuelCost += f.amount; carStats[f.vehicle].fuelLit += f.liters;
     });
 
     let rows = Object.keys(carStats).map(name => {
-      const c = carStats[name];
-      const totalExp = c.exp + c.fuelCost;
-      const profit = c.rev - totalExp;
+      const c = carStats[name], totalExp = c.exp + c.fuelCost, profit = c.rev - totalExp;
       return `<tr><td><b>🚘 ${name}</b></td><td>${c.trips}</td><td>${c.km} km</td><td class="inv-right">₹${c.rev}</td><td class="inv-right">₹${totalExp}</td><td class="inv-right" style="font-weight:700; color:${profit >= 0 ? 'var(--success)' : 'var(--danger)'}">₹${profit}</td></tr>`;
     }).join('');
 
@@ -1075,21 +1059,15 @@
       <thead><tr><th>गाड़ी</th><th>ट्रिप</th><th>कुल KM</th><th class="inv-right">कमाई</th><th class="inv-right">खर्चा+डीजल</th><th class="inv-right">शुद्ध मुनाफा</th></tr></thead>
       <tbody>${rows}</tbody></table>`;
 
-    // Mileage Summary per vehicle (from FuelLog odometer spans)
     const byCar = {};
-    appData.fuelLogs.forEach(f => {
-      if (!byCar[f.vehicle]) byCar[f.vehicle] = [];
-      byCar[f.vehicle].push(f);
-    });
+    appData.fuelLogs.forEach(f => { if (!byCar[f.vehicle]) byCar[f.vehicle] = []; byCar[f.vehicle].push(f); });
 
     const mHtml = Object.keys(byCar).map(veh => {
       const logs = byCar[veh].slice().sort((a, b) => a.odometer - b.odometer);
-      const totLit = logs.reduce((s, x) => s + x.liters, 0);
-      const totAmt = logs.reduce((s, x) => s + x.amount, 0);
+      const totLit = logs.reduce((s, x) => s + x.liters, 0), totAmt = logs.reduce((s, x) => s + x.amount, 0);
       let mileageTxt = '2+ रीडिंग चाहिए', perKmTxt = '—';
       if (logs.length >= 2 && logs[logs.length - 1].odometer > logs[0].odometer) {
         const dist = logs[logs.length - 1].odometer - logs[0].odometer;
-        // Fuel used between first and last reading (sum of all fills except the very first fill)
         const usedLit = logs.slice(1).reduce((s, x) => s + x.liters, 0);
         const usedAmt = logs.slice(1).reduce((s, x) => s + x.amount, 0);
         if (usedLit > 0) {
@@ -1113,12 +1091,9 @@
 
   async function addFuelEntry() {
     const data = {
-      date: document.getElementById('flDate').value,
-      vehicle: document.getElementById('flVehicle').value,
-      liters: Number(document.getElementById('flLiters').value) || 0,
-      amount: Number(document.getElementById('flAmount').value) || 0,
-      odometer: Number(document.getElementById('flOdo').value) || 0,
-      note: document.getElementById('flNote').value.trim()
+      date: document.getElementById('flDate').value, vehicle: document.getElementById('flVehicle').value,
+      liters: Number(document.getElementById('flLiters').value) || 0, amount: Number(document.getElementById('flAmount').value) || 0,
+      odometer: Number(document.getElementById('flOdo').value) || 0, note: document.getElementById('flNote').value.trim()
     };
     if (!data.vehicle || data.liters <= 0 || data.amount <= 0) return alert('गाड़ी, लीटर और राशि भरें।');
     showLoader(true, '⛽ सेव हो रहा है...');
@@ -1134,7 +1109,6 @@
     showLoader(false); if (res.success) loadData();
   }
 
-  // --- FEATURE 7: 1-CLICK EXCEL / CSV BACKUP ---
   function exportBookingsCSV() {
     const headers = ['ID','StartDate','EndDate','Time','Customer','Phone','Pickup','Drop','Vehicle','Driver','Fuel','TotalKm','TotalBill','Advance','Balance','Expense','Status','Attached','Commission','Notes'];
     const esc = v => '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"';
@@ -1152,7 +1126,6 @@
     a.click();
   }
 
-  // --- DOCUMENT & SERVICING ALERTS ---
   function renderDocAlerts() {
     const box = document.getElementById('docAlertBanner');
     if (!isAdmin) { box.classList.add('hidden'); return; }
@@ -1172,7 +1145,6 @@
     else box.classList.add('hidden');
   }
 
-  // --- ADMIN LOCK ---
   function handleLockClick() {
     if (isAdmin) {
       if (!confirm('मालिक मोड लॉक करें?')) return;
@@ -1236,7 +1208,6 @@
     });
   }
 
-  // --- BOOKINGS RENDER ---
   function renderBookings() {
     const search = document.getElementById('fSearch').value.toLowerCase();
     const fVeh = document.getElementById('fVehicle').value;
@@ -1343,7 +1314,6 @@
     }).join('');
   }
 
-  // --- PART PAYMENT & DRIVER ODO ---
   function openPayModal(id) {
     const b = appData.bookings.find(x => x.id === id); if (!b) return;
     document.getElementById('payBookId').value = id;
@@ -1375,7 +1345,6 @@
     if (res.success) { closeModal('odoModal'); loadData(); }
   }
 
-  // --- PNG RECEIPT ---
   function openPngReceipt(id) {
     const b = appData.bookings.find(x => x.id === id); if (!b) return;
     activePngId = b.id;
@@ -1430,7 +1399,6 @@
     });
   }
 
-  // --- BOOKING FORM ---
   function toggleAttachedFields() {
     const isAtt = document.getElementById('bIsAttached').checked;
     document.getElementById('attachedFields').classList.toggle('hidden', !isAtt);
@@ -1546,7 +1514,6 @@
     showLoader(false); if (res.success) loadData(); else alert(res.message);
   }
 
-  // --- DRIVER KHATA ---
   function renderDriverKhata() {
     const map = {};
     appData.drivers.forEach(d => map[d.name] = { bhatta: 0, paid: 0, trips: 0 });
@@ -1583,7 +1550,6 @@
     showLoader(false); if (res.success) loadData();
   }
 
-  // --- CALENDAR ---
   function changeMonth(d) { calMonth += d; if (calMonth < 0) { calMonth = 11; calYear--; } if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
   function getBookingsOnDate(dt) { return appData.bookings.filter(b => !b.isAttached && b.status !== 'Cancelled' && b.status !== 'Pending' && dt >= b.startDate && dt <= (b.endDate || b.startDate)); }
   function renderCalendar() {
@@ -1613,7 +1579,6 @@
   }
   function quickBook(dt, veh) { openNewBooking(); document.getElementById('bStartDate').value = dt; document.getElementById('bEndDate').value = dt; document.getElementById('bVehicle').value = veh; onVehicleSelect(); }
 
-  // --- QR, INVOICE, WHATSAPP, LINKS ---
   function buildModeUrl(m) { return window.location.origin + window.location.pathname + '?mode=' + m; }
   function copyCustomLink(m) {
     const url = buildModeUrl(m);
@@ -1680,7 +1645,6 @@
     window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank');
   }
 
-  // --- FLEET, DRIVERS, SETTINGS ---
   function renderFleetAndDrivers() {
     document.getElementById('fleetList').innerHTML = appData.fleet.map(v => `
       <div class="list-item">
